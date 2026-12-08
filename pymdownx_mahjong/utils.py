@@ -169,7 +169,7 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
 
     _check_score_total(hand)
 
-    if _is_auto_remaining(options.get("remaining", "")):
+    if "remaining" not in options and _has_full_table(hand):
         hand.remaining = _count_remaining(hand)
 
     # One check over everything on show: every player's hand and discards, and the dora.
@@ -263,8 +263,8 @@ def _check_score_total(hand: Hand) -> None:
         )
 
 
-def _is_auto_remaining(value: str) -> bool:
-    return value.lower() == "auto"
+def _has_full_table(hand: Hand) -> bool:
+    return all(seat in hand.opponents for seat in OPPONENT_SEATS)
 
 
 def _count_remaining(hand: Hand) -> int:
@@ -275,20 +275,16 @@ def _count_remaining(hand: Hand) -> int:
     live wall. A called discard is only counted in its caller's meld.
 
     Raises:
-        ParseError: If the table is missing a player, the calls don't match, or too many
-            tiles are on the table
+        ParseError: If the calls don't match or too many tiles are on the table
     """
-    missing = [seat for seat in OPPONENT_SEATS if seat not in hand.opponents]
-    if missing:
-        raise ParseError(f"remaining: auto needs all four players on the table (missing: {', '.join(missing)})")
-
     players = (hand, *hand.opponents.values())
     open_melds = sum(meld.is_open for player in players for meld in player.melds)
     called = sum(tile.is_called for player in players for tile in player.discards)
     if open_melds != called:
         raise ParseError(
-            f"remaining: auto needs each called tile marked with 'c' in a discard pile "
-            f"(found {open_melds} open melds and {called} called discards)"
+            f"Can't count tiles remaining: each called tile needs a 'c' marker in a discard pile "
+            f"(found {open_melds} open melds and {called} called discards); "
+            f"set 'remaining: disabled' to skip the count"
         )
 
     drawn = 0
@@ -301,7 +297,10 @@ def _count_remaining(hand: Hand) -> int:
 
     remaining = _MAX_REMAINING - drawn
     if remaining < 0:
-        raise ParseError(f"remaining: auto found {drawn} tiles drawn, but the wall only holds {_MAX_REMAINING}")
+        raise ParseError(
+            f"Can't count tiles remaining: found {drawn} tiles drawn, but the wall only holds {_MAX_REMAINING}; "
+            f"set 'remaining: disabled' to skip the count"
+        )
     return remaining
 
 
@@ -402,13 +401,13 @@ def _apply_round(hand: Hand, _parser: MahjongParser, value: str) -> None:
 
 
 def _apply_remaining(hand: Hand, _parser: MahjongParser, value: str) -> None:
-    # "auto" needs the other players, so parse_hand_block counts it once they're parsed.
-    if _is_auto_remaining(value):
+    # A full table is counted by default once every player is parsed; "disabled" skips that.
+    if value.lower() == "disabled":
         return
     remaining = parse_int(value)
     if remaining is None or remaining > _MAX_REMAINING:
         raise ParseError(
-            f"Invalid remaining value: expected 'auto' or an integer from 0 to {_MAX_REMAINING}, got {value!r}"
+            f"Invalid remaining value: expected 'disabled' or an integer from 0 to {_MAX_REMAINING}, got {value!r}"
         )
     hand.remaining = remaining
 

@@ -165,7 +165,7 @@ Figures are written in a `mahjong` fenced code block, with additional options to
 - `riichi`: indicate number of riichi sticks in the pot.
 - `round`: round wind and hand number, e.g. `S2`. Can include the honba instead of a `honba` option, e.g. `S2-1`.
 - `honba`: if honba info is not written in round, this can explicitly set it
-- `remaining`: indicate live tiles remaining in the wall, or `auto` to count them on a full table render.
+- `remaining`: indicate live tiles remaining in the wall. A full table render counts them automatically; `disabled` turns the count off.
 - `seat` and `score`: wind marker and score. Score shows delta from starting on hover. It also supports loans, `7000(10000)` is 7000 after borrowing 10000. The loan shows beside the delta on hover.
 - `starting_score`: what every player in the figure started with, `25000` by default.
 - `title`: title for the rendered figure.
@@ -206,13 +206,12 @@ To render a complete board-state, `hand`, `discards`, and `score` can be affixed
 
 Other players' seat wind are automatically generated from any `seat`. Likewise, round wind marker placement is generated from `seat` and `round`.
 
-`remaining: auto` counts the tiles left in the wall from the discards, melds, and kans.
+A full table counts the tiles left in the wall from the discards, melds, and kans. Each called tile needs a `c` marker in the discard pile, or the figure reports an error. Write a number to set the count yourself, or `remaining: disabled` to leave it out.
 
 ````markdown
 ```mahjong
 title: M-League 26-27 10/1 Table 1
 round: S2
-remaining: auto
 dora: 2z
 hand: 11p888s11133z (640m<)
 draw: 1p
@@ -246,7 +245,6 @@ kami.discards:
 ```mahjong
 title: M-League 26-27 10/1 Table 1
 round: S2
-remaining: auto
 dora: 2z
 hand: 11p888s11133z (640m<)
 draw: 1p

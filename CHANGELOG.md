@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- feat: a full table counts the tiles left in the wall by default; `remaining: disabled` turns it off.
+
+### Removed
+
+- `remaining: auto`, now the default on a full table.
+
 ## [0.3.5] - 2026-11-05
 
 ### Added
