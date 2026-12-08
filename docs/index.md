@@ -210,7 +210,7 @@ A full table counts the tiles left in the wall from the discards, melds, and kan
 
 ````markdown
 ```mahjong
-title: M-League 26-27 10/1 Table 1
+title: M-League 26-27 10/1 Table A, Match 1
 round: S2
 dora: 2z
 hand: 11p888s11133z (640m<)
@@ -221,7 +221,7 @@ discards:
 seat: east
 score: 23800
 riichi: 1
-honba: 1
+honba: 0
 shimo.score: 41000
 shimo.hand: (234p<) (777z^)
 shimo.discards: 
@@ -243,7 +243,7 @@ kami.discards:
 ````
 
 ```mahjong
-title: M-League 26-27 10/1 Table 1
+title: M-League 26-27 10/1 Table A, Match 1
 round: S2
 dora: 2z
 hand: 11p888s11133z (640m<)
@@ -254,7 +254,7 @@ discards:
 seat: east
 score: 23800
 riichi: 1
-honba: 1
+honba: 0
 shimo.score: 41000
 shimo.hand: (234p<) (777z^)
 shimo.discards: 
