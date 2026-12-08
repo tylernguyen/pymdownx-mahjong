@@ -497,6 +497,27 @@ class TestSeat:
         ) in html
         assert html.index("mahjong-seat-wind") < html.index("mahjong-score")
 
+    def test_name_under_the_score(self):
+        html = self._render(seat_wind="south", score=25000, name="<b>A</b> & 'B'")
+
+        assert '<span class="mahjong-player-name">&lt;b&gt;A&lt;/b&gt; &amp; &#x27;B&#x27;</span></div>' in html
+        assert html.index("mahjong-score") < html.index("mahjong-player-name")
+
+    def test_name_alone_makes_a_status_row(self):
+        html = self._render(name="A")
+
+        assert (
+            '<div class="mahjong-status"><div class="mahjong-seat"><span class="mahjong-player-name">A</span>' in html
+        )
+
+    def test_named_player_with_an_inferred_wind_keeps_their_area(self):
+        block = "name: A\nshimo.seat: south\nshimo.hand:"
+        hand, _, _ = parse_hand_block(block, MahjongParser())
+        html = MahjongRenderer().render(hand)
+
+        assert 'class="mahjong-player mahjong-player-self"' in html
+        assert '<span class="mahjong-player-name">A</span>' in html
+
     @pytest.mark.parametrize(
         ("score", "thousands", "hundreds"),
         [

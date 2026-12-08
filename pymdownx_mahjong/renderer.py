@@ -291,16 +291,17 @@ class MahjongRenderer:
         sticks = sticks if sticks is not None and (sticks.riichi or sticks.honba) else None
         has_tiles = hand.closed_tiles or hand.melds or hand.draw_tile
         # An inferred wind doesn't earn a player an area of their own.
-        if hand.seat_wind_inferred and not (has_tiles or hand.discards or hand.score is not None or sticks or marker):
+        shown = has_tiles or hand.discards or hand.score is not None or hand.name or sticks or marker
+        if hand.seat_wind_inferred and not shown:
             return []
 
         parts: list[str] = []
         if hand.discards:
             parts.extend(self._render_discards(hand.discards, sprite))
 
-        if hand.seat_wind or hand.score is not None or sticks or marker:
+        if hand.seat_wind or hand.score is not None or hand.name or sticks or marker:
             parts.append('<div class="mahjong-status">')
-            if hand.seat_wind or hand.score is not None:
+            if hand.seat_wind or hand.score is not None or hand.name:
                 parts.extend(self._render_seat(hand, starting_score))
             if sticks:
                 parts.extend(self._render_sticks(sticks, sprite))
@@ -442,7 +443,7 @@ class MahjongRenderer:
 
     @staticmethod
     def _render_seat(hand: Hand, starting_score: int) -> list[str]:
-        """Render the seat wind kanji and score at the left of the status row."""
+        """Render the seat wind kanji, score and player name at the left of the status row."""
         parts = ['<div class="mahjong-seat">']
         if hand.seat_wind:
             label = f"Seat Wind: {hand.seat_wind.capitalize()}"
@@ -452,6 +453,8 @@ class MahjongRenderer:
             )
         if hand.score is not None:
             parts.append(MahjongRenderer._render_score(hand.score, starting_score, hand.borrowed))
+        if hand.name:
+            parts.append(f'<span class="mahjong-player-name">{html.escape(hand.name, quote=True)}</span>')
         parts.append("</div>")
         return parts
 

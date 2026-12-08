@@ -309,6 +309,20 @@ class TestBoardOptions:
         with pytest.raises(ParseError, match=r"Unknown option 'shimo.dora' \(expected one of: hand, draw, discards"):
             parse_block_content("123m\nshimo.dora: 3m")
 
+    def test_names(self):
+        block = "123m\nname: Futoshi Watanabe\nshimo.name: 'Tomohiro Miura'\ntoimen.hand:\nkami.name: A & B"
+        hand, _, _ = parse_hand_block(block, MahjongParser())
+
+        assert hand.name == "Futoshi Watanabe"
+        assert hand.opponents["shimo"].name == "Tomohiro Miura"
+        assert hand.opponents["toimen"].name is None
+        assert hand.opponents["kami"].name == "A & B"
+
+    def test_empty_name_is_no_name(self):
+        hand, _, _ = parse_hand_block("123m\nname:", MahjongParser())
+
+        assert hand.name is None
+
     def test_opponents_built_in_turn_order(self):
         block = "123m\nkami.hand: 456p\nshimo.hand:\ntoimen.discards: 1z"
         hand, _, _ = parse_hand_block(block, MahjongParser())

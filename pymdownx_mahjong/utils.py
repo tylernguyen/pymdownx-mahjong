@@ -27,13 +27,14 @@ _OPTION_KEYS: Final[tuple[str, ...]] = (
     "riichi",
     "seat",
     "score",
+    "name",
     "starting_score",
     "round",
     "remaining",
 )
 
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
-_PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score")
+_PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name")
 
 # Accepted seat values: full names and their initials, e.g. "east" or "E".
 _SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
@@ -379,6 +380,10 @@ def _apply_score(hand: Hand, _parser: MahjongParser, value: str) -> None:
     hand.score = score
 
 
+def _apply_name(hand: Hand, _parser: MahjongParser, value: str) -> None:
+    hand.name = value or None
+
+
 def _apply_starting_score(hand: Hand, _parser: MahjongParser, value: str) -> None:
     hand.starting_score = _parse_count("starting_score", value)
 
@@ -421,6 +426,7 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
     "riichi": _apply_riichi,
     "seat": _apply_seat,
     "score": _apply_score,
+    "name": _apply_name,
     "starting_score": _apply_starting_score,
     "round": _apply_round,
     "remaining": _apply_remaining,
@@ -428,8 +434,8 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
 
 
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:
-    """Apply parsed options (dora, draw, discards, honba, riichi, seat, score, starting_score, round,
-    remaining) to a hand. Returns error messages."""
+    """Apply parsed options (dora, draw, discards, honba, riichi, seat, score, name, starting_score,
+    round, remaining) to a hand. Returns error messages."""
     errors: list[str] = []
     if "honba" in options and "-" in options.get("round", ""):
         errors.append(f"Honba given twice: honba: {options['honba']} and round: {options['round']}")

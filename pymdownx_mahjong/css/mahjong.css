@@ -1190,6 +1190,32 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-toimen .mahjong-discard-row:nth-child(2) { z-index: 2; }
 .mahjong-player-toimen .mahjong-discard-row:nth-child(3) { z-index: 1; }
 
+/* NOTE Player name - under the score, beside the wind marker, so the status row keeps its
+   width and stays clear of a third row of discards. A long name wraps at its spaces (e.g.
+   given and family name), and a word too long for the line is cut short. */
+.mahjong-seat:has(.mahjong-player-name) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 0.4em;
+    row-gap: 0.15em;
+}
+
+.mahjong-seat:has(.mahjong-player-name) > .mahjong-seat-wind {
+    grid-row: span 2;
+}
+
+.mahjong-player-name {
+    grid-column: -2;
+    max-width: 7em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: normal;
+    text-align: start; /* beside the wind marker, even if the page centers its text */
+    font-size: 0.75em;
+    line-height: 1.1;
+}
+
 /* Error display */
 .mahjong-error {
     display: inline-block;
@@ -1320,6 +1346,10 @@ symbol[id^="mj-marker-"] {
 
     .mahjong-caption {
         font-size: 0.8em;
+    }
+
+    .mahjong-player-name {
+        max-width: 5em;
     }
 }
 

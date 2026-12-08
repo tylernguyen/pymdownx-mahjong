@@ -167,6 +167,7 @@ Figures are written in a `mahjong` fenced code block, with additional options to
 - `honba`: if honba info is not written in round, this can explicitly set it
 - `remaining`: indicate live tiles remaining in the wall. A full table render counts them automatically; `disabled` turns the count off.
 - `seat` and `score`: wind marker and score. Score shows delta from starting on hover. It also supports loans, `7000(10000)` is 7000 after borrowing 10000. The loan shows beside the delta on hover.
+- `name`: the player's name, shown under the score.
 - `starting_score`: what every player in the figure started with, `25000` by default.
 - `title`: title for the rendered figure.
 
@@ -202,7 +203,7 @@ title: Daisuushii Tsuuiisou
 
 ### Additional Figure Syntax
 
-To render a complete board-state, `hand`, `discards`, and `score` can be affixed with `kami.`, `shimo.`, and `toimen.`;
+To render a complete board-state, `hand`, `draw`, `discards`, `seat`, `score`, and `name` can be affixed with `kami.`, `shimo.`, and `toimen.`;
 
 Other players' seat wind are automatically generated from any `seat`. Likewise, round wind marker placement is generated from `seat` and `round`.
 
@@ -220,21 +221,25 @@ discards:
   t9m 5m 6s tc2p t9p t9p
 seat: east
 score: 23800
+name: Futoshi Watanabe
 riichi: 1
 honba: 0
 shimo.score: 41000
+shimo.name: Tomohiro Miura
 shimo.hand: (234p<) (777z^)
 shimo.discards: 
   1m 2z 9s 5z 3s 6m
   4m c4p 1m t6z 4m t8p
   t4z
 toimen.score: 17900
+toimen.name: Genta Takeuchi
 toimen.hand: (456p<)
 toimen.discards: 
   9s 1s 6z 2m 5s t2s
   t6m 8p 3m t5z 4m 8p
   9p
 kami.score: 16300
+kami.name: Hisato Sasaki
 kami.discards: 
   1m t9s 1z 2z c7z 3m
   5p rc6m rt4s t5z t7m t7p
@@ -253,21 +258,25 @@ discards:
   t9m 5m 6s tc2p t9p t9p
 seat: east
 score: 23800
+name: Futoshi Watanabe
 riichi: 1
 honba: 0
 shimo.score: 41000
+shimo.name: Tomohiro Miura
 shimo.hand: (234p<) (777z^)
 shimo.discards: 
   1m 2z 9s 5z 3s 6m
   4m c4p 1m t6z 4m t8p
   t4z
 toimen.score: 17900
+toimen.name: Genta Takeuchi
 toimen.hand: (456p<)
 toimen.discards: 
   9s 1s 6z 2m 5s t2s
   t6m 8p 3m t5z 4m 8p
   9p
 kami.score: 16300
+kami.name: Hisato Sasaki
 kami.discards: 
   1m t9s 1z 2z c7z 3m
   5p rc6m rt4s t5z t7m t7p

@@ -49,3 +49,8 @@ def test_score_loan_does_not_widen_the_score():
 def test_score_delta_swaps_in_on_hover():
     assert ".mahjong-score:hover .mahjong-score-value" in CSS
     assert ".mahjong-score:hover .mahjong-score-delta {\n    visibility: visible;" in CSS
+
+
+@pytest.mark.parametrize("selector", [".mahjong-player-name {", ".mahjong-seat:has(.mahjong-player-name) {"])
+def test_player_name_styles(selector):
+    assert selector in CSS

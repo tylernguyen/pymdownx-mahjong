@@ -4,6 +4,7 @@
 
 ### Added
 
+- feat: `name:` (and `shimo.name:` etc.) shows a player's name under their score.
 - feat: a full table counts the tiles left in the wall by default; `remaining: disabled` turns it off.
 
 ### Removed
