@@ -1,11 +1,22 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-09
 
 ### Added
 
+- feat: paifu plays back `#json=` link, depends on `mahjong.js`
+- feat: paifu support for tenhou log links (`?log=`).
+- feat: paifu takes several links, one per round, listed below `paifu:`.
+- feat: the paifu viewer can autoplay, at 0.5×–4× speed.
+- feat: paifu `names:` overrides the log's player names.
+- feat: paifu notes, written below a `---` line, with timeline marker
+- feat: paifu `round:` picks the round the viewer opens on (`E1` by default).
 - feat: `name:` (and `shimo.name:` etc.) shows a player's name under their score.
 - feat: a full table counts the tiles left in the wall by default; `remaining: disabled` turns it off.
+
+### Changed
+
+- honor tiles are labelled Ton, Nan, Sha, Pei, Haku, Hatsu and Chun.
 
 ### Removed
 
