@@ -855,8 +855,12 @@
         var step = this.data.rounds[this.round].s[this.step];
         var template = document.createElement("template");
         template.innerHTML = this.board.render(boardFromStep(this.data, this.round, this.step, this.pov, this.open));
+        // Swap the table's contents, not the table: WebKit lays a new one (a size container) out empty
+        // first, which shortens the page for a moment and scrolls it up when the viewer is near the end.
         var table = this.figure.querySelector(".mahjong-table");
-        table.replaceWith(template.content);
+        var fresh = template.content.firstElementChild;
+        table.className = fresh.className;
+        table.replaceChildren.apply(table, Array.prototype.slice.call(fresh.childNodes));
         this.highlightLast(step);
 
         this.roundSelect.value = String(this.round);
