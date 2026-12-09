@@ -1,5 +1,10 @@
 """Tests for the superfences integration."""
 
+import json
+import re
+
+import markdown
+import markdown.treeprocessors
 import pytest
 
 import pymdownx_mahjong.superfences as sf
@@ -10,6 +15,7 @@ from pymdownx_mahjong.superfences import (
     superfences_formatter,
     superfences_validator,
 )
+from tests.paifu_logs import EXAMPLE_LINK
 
 
 @pytest.fixture(autouse=True)
@@ -151,3 +157,85 @@ class TestTableBlock:
 
         assert 'class="mahjong-error"' in html
         assert "shimo: Invalid tile notation: 15 (did you forget a suit?)" in html
+
+
+class TestPaifuBlock:
+    def test_paifu_block_renders_a_viewer(self):
+        html = _format(f"paifu: {EXAMPLE_LINK}\npov: 1")
+
+        assert 'class="mahjong-hand mahjong-paifu' in html
+        assert '<div class="mahjong-paifu-controls" hidden>' in html
+        assert '<script type="application/json" class="mahjong-paifu-data">' in html
+        assert '<div class="mahjong-table">' in html
+        # Without the extension's page sprite, the viewer embeds its own.
+        assert 'class="mahjong-sprite"' in html
+
+    def test_paifu_block_uses_the_extensions_config(self):
+        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
+        md = markdown.Markdown(
+            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
+            extension_configs={
+                "pymdownx_mahjong": {"theme": "dark", "closed_kan_style": "inner"},
+                "pymdownx.superfences": config,
+            },
+        )
+        out = md.convert(f"```mahjong\npaifu: {EXAMPLE_LINK}\n```\n\n```mahjong\n1m\n```")
+
+        assert '"theme":"dark","kan":"inner"' in out
+        # Every tile the viewer may draw is in the page sprite, once.
+        assert out.count('class="mahjong-sprite"') == 1
+        assert out.count('<symbol id="mj-dark-1m"') == 1
+        assert '<symbol id="mj-dark-0p"' in out
+        assert '<symbol id="mj-tenbou-1000"' in out
+
+    def test_paifu_notes_render_inline_markdown(self):
+        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
+        md = markdown.Markdown(
+            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
+            extension_configs={"pymdownx.superfences": config},
+        )
+        source = (
+            f"```mahjong\npaifu: {EXAMPLE_LINK}\n---\n"
+            "63: Sasaki **riichis** on :6m:, see [the rules](https://example.com) \\*really\\*\n```"
+        )
+        out = md.convert(source)
+        data = json.loads(re.search(r'class="mahjong-paifu-data">(.*?)</script>', out).group(1))
+        plain = data["rounds"][0]["c"]["62"]
+        note = re.search(r'<div data-round="0" data-step="62">(.*?)</div>', out).group(1)
+
+        assert note.startswith('Sasaki <strong>riichis</strong> on <span class="mahjong-inline">')
+        assert 'data-tile="6m"' in note
+        assert '<a href="https://example.com">the rules</a> *really*' in note
+        # Nothing stashed mid-conversion is left behind.
+        assert "\x02" not in note
+        assert plain == "Sasaki riichis on 6 Man, see the rules *really*"
+        # The inline tile's symbol is in the page sprite.
+        assert '<symbol id="mj-light-6m"' in out
+
+    def test_paifu_notes_get_mkdocs_relative_links(self):
+        # MkDocs rewrites page.md links with a treeprocessor named relpath; notes run it too.
+        class RelPath(markdown.treeprocessors.Treeprocessor):
+            def run(self, root):
+                for link in root.iter("a"):
+                    link.set("href", link.get("href").replace(".md", "/"))
+
+        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
+        md = markdown.Markdown(
+            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
+            extension_configs={"pymdownx.superfences": config},
+        )
+        md.treeprocessors.register(RelPath(md), "relpath", 0)
+        out = md.convert(f"```mahjong\npaifu: {EXAMPLE_LINK}\n---\n63: See [the rules](rules.md).\n```")
+
+        assert '<div data-round="0" data-step="62">See <a href="rules/">the rules</a>.</div>' in out
+
+    def test_paifu_block_error(self):
+        html = _format("paifu: https://example.com/")
+
+        assert 'class="mahjong-error"' in html
+        assert "Invalid paifu: expected a tenhou" in html
+
+    def test_paifu_option_error(self):
+        html = _format(f"paifu: {EXAMPLE_LINK}\ndora: 1m")
+
+        assert "Unknown paifu option &#x27;dora&#x27;" in html

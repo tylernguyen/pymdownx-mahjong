@@ -9,6 +9,7 @@ from html import escape
 from typing import Any
 
 from .extension import MahjongExtension
+from .paifu import is_paifu_block, render_paifu
 from .parser import MahjongParser, ParseError
 from .renderer import MahjongRenderer
 from .utils import parse_hand_block
@@ -83,6 +84,12 @@ def superfences_formatter(
     parser = _state.parser
     ext = _find_extension(md)
     renderer = ext.renderer if ext else _state.renderer
+
+    if is_paifu_block(source):
+        try:
+            return render_paifu(source, renderer, sprite=ext.sprite if ext else None, md=md)
+        except ParseError as e:
+            return _error_block(str(e))
 
     try:
         # Unstripped: a discards option's continuation lines are judged by indentation.

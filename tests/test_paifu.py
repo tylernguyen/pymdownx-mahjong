@@ -1,0 +1,783 @@
+"""Tests for the paifu viewer: replaying tenhou logs, block options and the viewer's HTML."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from pymdownx_mahjong.paifu import build_board, is_paifu_block, parse_paifu_block, render_paifu, replay_game
+from pymdownx_mahjong.parser import MahjongParser, ParseError
+from pymdownx_mahjong.renderer import MahjongRenderer
+from pymdownx_mahjong.sprite import TileSprite
+from pymdownx_mahjong.tenhou import parse_paifu_link
+from pymdownx_mahjong.utils import parse_hand_block
+from tests.paifu_logs import (
+    ABORT_ROUND,
+    DRAW_ROUND,
+    EXAMPLE_LINK,
+    EXAMPLE_NAMES,
+    EXAMPLE_ROMAJI,
+    KAN_ROUND,
+    link_for,
+    make_log,
+    paifu_data,
+)
+
+DOCS = (Path(__file__).parent.parent / "docs" / "index.md").read_text()
+
+
+@pytest.fixture(scope="module")
+def example():
+    game = parse_paifu_link(EXAMPLE_LINK)
+    return game, replay_game(game)[0]
+
+
+@pytest.fixture(scope="module")
+def synthetic():
+    game = parse_paifu_link(link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND])))
+    return game, replay_game(game)
+
+
+def _events(rnd):
+    return [step.event for step in rnd.steps]
+
+
+def _step(rnd, event):
+    return next(step for step in rnd.steps if step.event == event)
+
+
+class TestExampleReplay:
+    def test_round(self, example):
+        _, rnd = example
+
+        assert (rnd.wind, rnd.number, rnd.honba, rnd.dealer) == ("south", 2, 0, 1)
+        assert rnd.label == "南二"
+        # The deal, 48 draws, 51 discards, 4 calls and the result.
+        assert len(rnd.steps) == 105
+
+    def test_dealer_draws_first(self, example):
+        _, rnd = example
+
+        assert _events(rnd)[:3] == ["Deal", "渡辺太 draws Ton", "渡辺太 discards Pei"]
+
+    def test_calls(self, example):
+        _, rnd = example
+        calls = [event for event in _events(rnd) if " calls " in event]
+
+        assert calls == [
+            "三浦智博 calls pon on Chun",
+            "竹内元太 calls chi on 4 Pin",
+            "渡辺太 calls chi on 6 Man",
+            "三浦智博 calls chi on 2 Pin",
+        ]
+
+    def test_pon_from_toimen(self, example):
+        _, rnd = example
+        step = _step(rnd, "三浦智博 calls pon on Chun")
+
+        assert step.seats[2].melds == ("(777z^)",)
+        assert step.seats[0].discards[-1] == "c7z"
+
+    def test_chi_after_riichi_turns_the_next_discard(self, example):
+        _, rnd = example
+        step = rnd.steps[-2]
+
+        assert step.seats[0].discards[7:9] == ("cr6m", "rt4s")
+        assert step.seats[1].melds == ("(640m<)",)
+
+    def test_riichi_stick_is_paid_once_the_tile_passes(self, example):
+        _, rnd = example
+        riichi = _events(rnd).index("佐々木寿人 declares riichi, discarding 6 Man")
+
+        assert rnd.steps[riichi].seats[0].score == 17300
+        assert rnd.steps[riichi].riichi == 0
+        assert rnd.steps[riichi + 1].seats[0].score == 16300
+        assert rnd.steps[riichi + 1].riichi == 1
+
+    def test_melds_newest_first(self, example):
+        _, rnd = example
+
+        assert rnd.steps[-2].seats[2].melds == ("(234p<)", "(777z^)")
+
+    def test_tsumo_result(self, example):
+        _, rnd = example
+        step = rnd.steps[-1]
+
+        assert step.event == "渡辺太 wins by tsumo"
+        assert step.result is not None
+        assert step.result.deltas == (-7000, 19000, -6000, -6000)
+        assert step.result.wins[0].points == "跳満6000点"
+        assert [view.score for view in step.seats] == [10300, 42800, 35000, 11900]
+        assert step.riichi == 0
+        assert step.seats[1].draw == "1p"
+
+    def test_step_kinds(self, example):
+        _, rnd = example
+        kinds = [step.kind for step in rnd.steps]
+
+        assert kinds[:4] == ["deal", "draw", "discard", "draw"]
+        assert kinds.count("draw") == 48
+        assert kinds.count("discard") == 50
+        assert kinds.count("riichi") == 1
+        assert kinds.count("call") == 4
+        assert kinds[-1] == "result"
+        # Who acted: the dealer (seat 1) draws and discards first; seat 2 makes the first call.
+        assert [step.seat for step in rnd.steps[:3]] == [None, 1, 1]
+        assert _step(rnd, "三浦智博 calls pon on Chun").seat == 2
+        assert rnd.steps[-1].seat is None
+
+    def test_remaining_counts_every_draw(self, example):
+        _, rnd = example
+
+        assert rnd.steps[0].remaining == 70
+        assert rnd.steps[-1].remaining == 22
+
+    def test_last_discard(self, example):
+        _, rnd = example
+
+        assert rnd.steps[0].last is None
+        assert rnd.steps[2].last == (1, 0)
+        assert rnd.steps[3].last == (1, 0)
+
+    def test_step_before_the_win_is_the_docs_table(self, example):
+        # The docs' full-table example is this round, one draw before the dealer's tsumo,
+        # with the other players' closed hands face-down and their names in romaji.
+        _, rnd = example
+        block = DOCS.split("````markdown\n```mahjong\ntitle: M-League")[1].split("```\n````")[0]
+        docs_hand, _, _ = parse_hand_block("title: M-League" + block, MahjongParser())
+        board = build_board(rnd, rnd.steps[-2], pov=1, names=EXAMPLE_ROMAJI, open_hands=False)
+        renderer = MahjongRenderer(theme="auto")
+
+        assert renderer.render_board(board, TileSprite()) == renderer.render_board(docs_hand, TileSprite())
+
+
+class TestKanReplay:
+    def test_kans(self, synthetic):
+        _, rounds = synthetic
+        rnd = rounds[0]
+        events = _events(rnd)
+
+        assert "A declares a closed kan of 1 Man" in events
+        assert "A calls kan on 1 Sou" in events
+        assert [step.kind for step in rnd.steps].count("kan") == 3
+        assert "C adds 1 Pin to their pon" in events
+        assert events.count("A draws 9 Man from the dead wall") == 1
+
+    def test_each_kan_reveals_a_dora_with_its_replacement_draw(self, synthetic):
+        _, rounds = synthetic
+        rnd = rounds[0]
+
+        assert _step(rnd, "A declares a closed kan of 1 Man").dora == ("5m",)
+        assert _step(rnd, "A draws 9 Man from the dead wall").dora == ("5m", "6m")
+        assert rnd.steps[-1].dora == ("5m", "6m", "7m", "8m")
+
+    def test_kan_melds(self, synthetic):
+        _, rounds = synthetic
+        step = rounds[0].steps[-2]
+
+        assert step.seats[0].melds == ("(1111s<)", "[1111m]")
+        assert step.seats[2].melds == ("(111+1p<)",)
+        assert step.seats[3].discards[0] == "ct1s"
+
+    def test_ron_on_a_riichi_tile(self, synthetic):
+        _, rounds = synthetic
+        step = rounds[0].steps[-1]
+
+        assert step.event == "A wins by ron from D"
+        # The riichi tile dealt in, so its stick was never paid.
+        assert [view.score for view in step.seats] == [37000, 25000, 25000, 13000]
+        assert step.seats[0].draw == "1z"
+        assert step.result.ura == ("9m",)
+        assert step.result.wins[0].yaku == ("役牌 東(1飜)", "嶺上開花(1飜)")
+
+    def test_exhaustive_draw(self, synthetic):
+        _, rounds = synthetic
+        rnd = rounds[1]
+        step = rnd.steps[-1]
+
+        assert (rnd.wind, rnd.number, rnd.honba, rnd.dealer) == ("east", 2, 1, 1)
+        assert rnd.label == "東二-1"
+        assert step.event == "Exhaustive draw"
+        assert step.riichi == 2
+        assert [view.score for view in step.seats] == [18500, 31500, 26500, 21500]
+
+    def test_abortive_draw(self, synthetic):
+        _, rounds = synthetic
+
+        assert _events(rounds[2]) == ["Deal", "C draws Chun", "Abortive draw: nine terminals"]
+
+    def test_call_without_a_matching_discard(self):
+        rnd = [*KAN_ROUND]
+        rnd[14] = ["c121314", 41]
+
+        with pytest.raises(ParseError, match="D calls 'c121314', but no discard matches it"):
+            replay_game(parse_paifu_link(link_for(make_log([rnd]))))
+
+    @pytest.mark.parametrize(
+        ("index", "actions", "message"),
+        [
+            (9, ["x", 60], "B has an invalid discard 'x'"),
+            (12, [60, "k21212121", 60], "C discards the drawn tile without drawing"),
+            (6, ["k11111111", 60, 0, 60], "there's no pon to add 1m to"),
+            (-1, ["和了", [0, 0, 0], [0, 3, 0, ""]], "invalid win result"),
+            (-1, ["和了", [0, 0, 0, 0], [7, 3, 7, ""]], "invalid winner"),
+        ],
+    )
+    def test_inconsistent_rounds(self, index, actions, message):
+        rnd = [*KAN_ROUND]
+        rnd[index] = actions
+
+        with pytest.raises(ParseError, match=message):
+            replay_game(parse_paifu_link(link_for(make_log([rnd]))))
+
+    def test_discarding_a_tile_not_in_hand(self):
+        rnd = [*KAN_ROUND]
+        rnd[9] = [29, 60]
+
+        with pytest.raises(ParseError, match="B discards: 9p isn't in the hand"):
+            replay_game(parse_paifu_link(link_for(make_log([rnd]))))
+
+
+class TestBoard:
+    def test_pov_puts_a_seat_at_the_bottom(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[0], pov=2, names=EXAMPLE_NAMES)
+
+        assert board.name == "三浦智博"
+        assert board.seat_wind == "south"
+        assert [board.opponents[seat].name for seat in ("shimo", "toimen", "kami")] == [
+            "竹内元太",
+            "佐々木寿人",
+            "渡辺太",
+        ]
+        assert board.round_wind == "south"
+        assert board.round_number == 2
+
+    def test_hidden_hands(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[1], pov=0, open_hands=False)
+
+        assert not any(tile.is_back for tile in board.closed_tiles)
+        assert all(tile.is_back for tile in board.opponents["shimo"].closed_tiles)
+        assert board.opponents["shimo"].draw_tile.is_back
+
+    def test_hands_are_revealed_at_the_result(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[-1], pov=0, open_hands=False)
+
+        assert not any(tile.is_back for tile in board.opponents["shimo"].closed_tiles)
+
+
+class TestBlockOptions:
+    def test_defaults(self):
+        options = parse_paifu_block("paifu: https://tenhou.net/5/#json={}")
+
+        assert options.links == ("https://tenhou.net/5/#json={}",)
+        # No pov: the viewer starts from a log link's tw seat, or seat 0.
+        assert (options.pov, options.open_hands, options.title) == (None, True, None)
+
+    def test_all_options(self):
+        options = parse_paifu_block("paifu: x\npov: 渡辺太\nopen: no\ntitle: 'A game'")
+
+        assert (options.pov, options.open_hands, options.title) == ("渡辺太", False, "A game")
+
+    @pytest.mark.parametrize(
+        ("content", "message"),
+        [
+            ("paifu: x\nhand: 123m", "Unknown paifu option 'hand'"),
+            ("paifu: x\npov: 1\npov: 2", "Option 'pov' given more than once"),
+            ("paifu: x\npov: 1\n  y", "Only paifu: takes indented lines"),
+            ("  x\npaifu: y", "Only paifu: takes indented lines"),
+            ("paifu: x\n123m", "Expected 'key: value'"),
+            ("paifu: x\npov: 4", "Invalid pov value"),
+            ("paifu: x\nopen: maybe", "Invalid open value"),
+            ("paifu: x\nstarting_score: 30000", "Unknown paifu option 'starting_score'"),
+            ("paifu: x\nnames: A, B, C", "Invalid names value: expected 4 comma-separated names"),
+        ],
+    )
+    def test_invalid_options(self, content, message):
+        with pytest.raises(ParseError, match=message):
+            parse_paifu_block(content)
+
+    def test_links_below_paifu(self):
+        options = parse_paifu_block("paifu:\n  https://a\n\n\t'https://b'\npov: 1")
+
+        assert options.links == ("https://a", "https://b")
+        assert options.pov == 1
+        assert is_paifu_block("paifu:\n  https://a")
+
+    def test_repeated_paifu_adds_links(self):
+        options = parse_paifu_block("paifu: https://a\n  https://b\npaifu: https://c")
+
+        assert options.links == ("https://a", "https://b", "https://c")
+
+    def test_names(self):
+        options = parse_paifu_block("paifu: x\nnames: Hisato Sasaki, , 'Tomohiro Miura',")
+
+        assert options.names == ("Hisato Sasaki", None, "Tomohiro Miura", None)
+
+    @pytest.mark.parametrize(
+        ("value", "names"),
+        [
+            ('"A", "B", "C", "D"', ("A", "B", "C", "D")),
+            ('"Smith, J", B, C, D', ("Smith, J", "B", "C", "D")),
+            ("O'Brien, B, C, D'Arcy", ("O'Brien", "B", "C", "D'Arcy")),
+        ],
+    )
+    def test_quoted_names(self, value, names):
+        assert parse_paifu_block(f"paifu: x\nnames: {value}").names == names
+
+    def test_names_after_a_closing_quote(self):
+        with pytest.raises(ParseError, match="Invalid names value"):
+            parse_paifu_block('paifu: x\nnames: "A"x, B, C, D')
+
+    def test_notes(self):
+        options = parse_paifu_block(
+            "paifu: x\npov: 1\n---\n南二 42: Miura pons: early.\n\n63: Sasaki riichis,\n    a two-sided wait.\n"
+            "東二-1 7:Next\nSouth 2 64: at 1: 30\n65: at 2: 15\n"
+        )
+
+        assert options.pov == 1
+        assert [(note.round, note.step, note.text) for note in options.notes] == [
+            ("南二", 42, "Miura pons: early."),
+            (None, 63, "Sasaki riichis, a two-sided wait."),
+            ("東二-1", 7, "Next"),
+            ("South 2", 64, "at 1: 30"),
+            (None, 65, "at 2: 15"),
+        ]
+
+    def test_notes_dont_count_as_options(self):
+        # A note mentioning "paifu:" doesn't make a hand block a viewer.
+        assert not is_paifu_block("123m\n---\n1: paifu: no")
+        assert is_paifu_block("paifu: x\n---\n1: yes")
+
+    @pytest.mark.parametrize(
+        ("notes", "message"),
+        [
+            ("Sasaki riichis", "Expected a note as '<round> <step>: <text>'"),
+            ("  a continuation", "no note comes before it"),
+            ("南二 63:", "The note for step 南二 63 is empty"),
+            ("63:  ", "The note for step 63 is empty"),
+        ],
+    )
+    def test_invalid_notes(self, notes, message):
+        with pytest.raises(ParseError, match=message):
+            parse_paifu_block(f"paifu: x\n---\n{notes}")
+
+    def test_unknown_player(self):
+        with pytest.raises(ParseError, match="'Nobody' isn't a player"):
+            render_paifu(f"paifu: {EXAMPLE_LINK}\npov: Nobody", MahjongRenderer())
+
+    def test_empty_link(self):
+        with pytest.raises(ParseError, match="No paifu link provided"):
+            render_paifu("paifu:", MahjongRenderer())
+
+
+def _notes(html):
+    """Each round's notes, [HTML, plain text] by step index (None for a round without): the HTML
+    from the page, the plain text from the data."""
+    markup = {
+        (int(rnd), step): body
+        for rnd, step, body in re.findall(r'<div data-round="(\d+)" data-step="(\d+)">(.*?)</div>', html)
+    }
+    return [
+        {step: [markup[(index, step)], plain] for step, plain in rnd["c"].items()} if "c" in rnd else None
+        for index, rnd in enumerate(paifu_data(html)["rounds"])
+    ]
+
+
+class TestRender:
+    def test_viewer_parts(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\npov: 渡辺太", MahjongRenderer(theme="auto"), TileSprite())
+
+        assert html.startswith('<figure class="mahjong-hand mahjong-paifu"')
+        assert 'tabindex="0"' in html
+        assert '<div class="mahjong-paifu-controls" hidden>' in html
+        assert (
+            '<select class="mahjong-paifu-round" aria-label="Round" lang="ja"><option value="0" selected>南二</option>'
+            in html
+        )
+        # No POV select, speed select or checkbox: names pick the POV; speed and hands are buttons.
+        assert "<label" not in html
+        assert "mahjong-paifu-view" not in html
+        assert '<input type="range" class="mahjong-paifu-slider" min="0" max="104" value="0"' in html
+        actions = re.findall(r'data-paifu="([a-z-]+)"', html)
+        assert actions == [
+            *("first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "hands"),
+            "legend",
+        ]
+        # Play in the middle: the round and backward steps before it, the rest after.
+        nav = re.search(r'<div class="mahjong-paifu-nav">(.*?)<div class="mahjong-paifu-timeline">', html).group(1)
+        start, _play, end = re.fullmatch(
+            r'<div class="mahjong-paifu-side mahjong-paifu-side-start">(.*?)</div>'
+            r'(<button[^>]*data-paifu="play".*?</button>)'
+            r'<div class="mahjong-paifu-side mahjong-paifu-side-end">(.*?)</div></div>',
+            nav,
+        ).groups()
+        assert start.startswith('<select class="mahjong-paifu-round"')
+        assert re.findall(r'data-paifu="([a-z-]+)"', start) == ["first", "prev-draw", "prev"]
+        assert re.findall(r'data-paifu="([a-z-]+)"', end) == ["next", "next-draw", "last", "speed", "hands"]
+        assert (
+            'data-paifu="speed" aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>'
+            '<span class="mahjong-paifu-counter">1 / 105</span>'
+            '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
+            'aria-pressed="true" aria-label="Show hands" title="Show hands"><svg class="mahjong-paifu-icon '
+            'mahjong-paifu-icon-eye"'
+        ) in html
+        # Each button's Lucide icon, in order; the toggles hold both of theirs.
+        assert re.findall(r'class="mahjong-paifu-icon mahjong-paifu-icon-([a-z-]+)"', html) == [
+            "skip-back",
+            "rewind",
+            "chevron-left",
+            "play",
+            "pause",
+            "chevron-right",
+            "fast-forward",
+            "skip-forward",
+            "eye",
+            "eye-off",
+        ]
+        assert "\ufe0e" not in html
+        # The slider sits under the lanes mahjong.js fills in, with the legend below.
+        assert (
+            '<div class="mahjong-paifu-timeline">'
+            '<div class="mahjong-paifu-names" role="group" aria-label="Point of view"></div>'
+            '<div class="mahjong-paifu-tracks"><div class="mahjong-paifu-lanes" aria-hidden="true"></div>'
+            '<input type="range" class="mahjong-paifu-slider"'
+        ) in html
+        # The legend starts collapsed, under a button beside the slider.
+        assert (
+            '<button type="button" class="mahjong-paifu-legend-toggle" data-paifu="legend" aria-expanded="false" '
+            'title="Show the timeline\'s legend">Legend</button>'
+        ) in html
+        legend = re.search(r'<ul class="mahjong-paifu-legend" aria-hidden="true" hidden>(.*?)</ul>', html).group(1)
+        assert re.findall(r"</i>([^<]+)</li>", legend) == [
+            "Turn",
+            "Call",
+            "Kan",
+            "Riichi",
+            "In riichi",
+            "Win",
+            "Deal-in",
+            "Ryuukyoku",
+        ]
+        # Play sits between the step buttons, right after the start side.
+        assert (
+            'title="Previous"><svg class="mahjong-paifu-icon mahjong-paifu-icon-chevron-left" viewBox="0 0 24 24" '
+            'aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button></div>'
+            '<button type="button" class="mahjong-paifu-button mahjong-paifu-play" data-paifu="play" '
+            'aria-label="Play" title="Play"><svg class="mahjong-paifu-icon mahjong-paifu-icon-play"'
+        ) in html
+        assert '<span class="mahjong-player-name">渡辺太</span>' in html
+        assert 'class="mahjong-table"' in html
+        # The table, then the title, controls and result panel below it.
+        order = ['class="mahjong-table"', 'class="mahjong-caption"', 'class="mahjong-paifu-controls"']
+        order.append('class="mahjong-paifu-result"')
+        assert [html.index(part) for part in order] == sorted(html.index(part) for part in order)
+        assert "Mリーグ/2026レギュラーシーズン/10月1日 — 第1試合/南\uff12局0本場</div>" in html
+
+    def testpaifu_data(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\nopen: false", MahjongRenderer(theme="dark"))
+        data = paifu_data(html)
+
+        assert 'data-paifu="hands" aria-pressed="false"' in html
+
+        assert (data["theme"], data["kan"], data["start"], data["pov"], data["open"]) == (
+            "dark",
+            "outer",
+            25000,
+            0,
+            False,
+        )
+        assert data["names"] == list(EXAMPLE_NAMES)
+        assert data["tiles"]["0m"] == "Red 5 Man"
+        rnd = data["rounds"][0]
+        assert (rnd["w"], rnd["n"], rnd["h"], rnd["d"], len(rnd["s"])) == ("south", 2, 0, 1, 105)
+        before_win = rnd["s"][-2]
+        assert before_win["s"][1]["m"] == [{"t": "chi", "f": "<", "s": ["r6m", "4m", "0m"]}]
+        assert before_win["s"][0]["d"][7:9] == ["rc6m", "rt4s"]
+        assert "x" not in before_win
+        assert (rnd["s"][0]["t"], rnd["s"][1]["t"], rnd["s"][-1]["t"]) == ("deal", "draw", "result")
+        assert ("a" not in rnd["s"][0], rnd["s"][1]["a"], "a" not in rnd["s"][-1]) == (True, 1, True)
+        # The timeline marks the winner, and nobody dealt in on a tsumo.
+        assert (rnd["s"][-1]["wn"], rnd["s"][-1]["di"]) == ([1], [])
+        assert "跳満6000点" in rnd["s"][-1]["x"]
+
+    def test_result_panel(self):
+        html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite())
+        panel = paifu_data(html)["rounds"][0]["s"][-1]["x"]
+
+        assert '<strong>A</strong> Ron from D <span lang="ja">満貫12000点</span>' in panel
+        assert '<li lang="ja">嶺上開花(1飜)</li>' in panel
+        assert 'class="mahjong-paifu-ura">Ura dora <span class="mahjong-inline mahjong-theme-light">' in panel
+        assert '<span class="mahjong-paifu-delta mahjong-score-delta-positive">+12,000</span>' in panel
+        assert '<span class="mahjong-paifu-delta">±0</span>' in panel
+
+    def test_ron_marks_the_winner_and_deal_in(self):
+        rounds = paifu_data(render_paifu(f"paifu: {link_for(make_log([KAN_ROUND, DRAW_ROUND]))}", MahjongRenderer()))[
+            "rounds"
+        ]
+
+        assert (rounds[0]["s"][-1]["wn"], rounds[0]["s"][-1]["di"]) == ([0], [3])
+        assert (rounds[1]["s"][-1]["wn"], rounds[1]["s"][-1]["di"]) == ([], [])
+
+    def test_names_are_escaped(self):
+        log = make_log([KAN_ROUND], names=("<script>alert(1)</script>", "B", "C", "D"), title=("</script>",))
+        html = render_paifu(f"paifu: {link_for(log)}", MahjongRenderer())
+
+        assert "<script>alert" not in html
+        assert html.count("</script>") == 1
+        assert paifu_data(html)["names"][0] == "<script>alert(1)</script>"
+
+    def test_sprite_covers_every_step(self):
+        sprite = TileSprite()
+        render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(theme="light"), sprite)
+        symbols = sprite.render_symbols()
+
+        # The ura dora, a replacement draw and the ron tile, as well as the sticks and markers.
+        for symbol in (
+            "mj-light-9m",
+            "mj-light-9p",
+            "mj-light-1z",
+            "mj-tenbou-1000",
+            "mj-tenbou-100",
+            "mj-marker-East",
+        ):
+            assert f'id="{symbol}"' in symbols
+        assert "mj-dark-" not in symbols
+
+    def test_embeds_its_sprite_without_a_page_sprite(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer())
+
+        assert 'class="mahjong-sprite"' in html
+
+    def test_names_option(self):
+        names = ", ".join(EXAMPLE_ROMAJI)
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\nnames: {names}\npov: 1", MahjongRenderer(), TileSprite())
+        data = paifu_data(html)
+
+        assert data["names"] == list(EXAMPLE_ROMAJI)
+        assert '<span class="mahjong-player-name">Futoshi Watanabe</span>' in html
+        assert not any(name in html for name in EXAMPLE_NAMES)
+        # Step events (the timeline's tooltips) and the result panel use them too.
+        steps = data["rounds"][0]["s"]
+        assert steps[1]["e"] == "Futoshi Watanabe draws Ton"
+        assert "<strong>Futoshi Watanabe</strong> Tsumo" in steps[-1]["x"]
+
+    def test_names_option_keeps_blank_seats(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\nnames: , Futoshi Watanabe, ,", MahjongRenderer())
+
+        assert paifu_data(html)["names"] == ["佐々木寿人", "Futoshi Watanabe", "三浦智博", "竹内元太"]
+
+    @pytest.mark.parametrize("pov", ["Futoshi Watanabe", "渡辺太"])
+    def test_pov_by_new_or_log_name(self, pov):
+        names = ", ".join(EXAMPLE_ROMAJI)
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\nnames: {names}\npov: {pov}", MahjongRenderer())
+
+        assert paifu_data(html)["pov"] == 1
+
+    def test_notes_in_thepaifu_data(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n南二 1: Deal <b>\n105: The end", MahjongRenderer())
+
+        # Without a Markdown instance, the text is escaped.
+        assert _notes(html)[0] == {"0": ["Deal &lt;b&gt;", "Deal <b>"], "104": ["The end", "The end"]}
+        assert paifu_data(html)["rounds"][0]["c"] == {"0": "Deal <b>", "104": "The end"}
+        # Every note's HTML is in the page, hidden, for mahjong.js to show at its step.
+        assert '<div class="mahjong-paifu-notes" hidden><div data-round="0" data-step="0">Deal &lt;b&gt;</div>' in html
+        # The first step's note shows before mahjong.js runs; the legend gains a note marker.
+        assert '<div class="mahjong-paifu-note" aria-live="polite">Deal &lt;b&gt;</div>' in html
+        assert '<li><i class="mahjong-paifu-mark mahjong-paifu-mark-note"></i>Note</li></ul>' in html
+        assert html.index('class="mahjong-paifu-controls"') < html.index('class="mahjong-paifu-note"')
+        assert html.index('class="mahjong-paifu-note"') < html.index('class="mahjong-paifu-result"')
+
+    def test_without_notes(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer())
+
+        assert "mahjong-paifu-note" not in html
+        assert "mahjong-paifu-mark-note" not in html
+        assert "c" not in paifu_data(html)["rounds"][0]
+
+    def test_long_notes_have_short_tooltips(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n5: {'word ' * 40}", MahjongRenderer())
+        note, plain = _notes(html)[0]["4"]
+
+        assert note == ("word " * 40).strip()
+        assert len(plain) == 100
+        assert plain.endswith("\u2026")
+
+    @pytest.mark.parametrize(
+        ("notes", "message"),
+        [
+            ("東一 5: x", "no round '東一' in this log \\(expected one of: 南二 \\(S2\\)\\)"),
+            ("East 1 5: x", "no round 'East 1' in this log"),
+            ("Watanabe 5: x", "'Watanabe' isn't a round; write it as the round menu does"),
+            ("南二 106: x", "南二 has steps 1-105"),
+            ("0: x", "南二 has steps 1-105"),
+            ("5: x\n南二 5: y", "Two notes for 南二 5"),
+        ],
+    )
+    def test_notes_must_match_the_log(self, notes, message):
+        with pytest.raises(ParseError, match=message):
+            render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n{notes}", MahjongRenderer())
+
+    @pytest.mark.parametrize("name", ["南二", "南2", "S2", "s2", "South 2", "south2", "SOUTH 2", "S2-0"])
+    def test_notes_name_the_round_in_kanji_or_english(self, name):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n{name} 63: Riichi: on 6m.", MahjongRenderer())
+
+        assert _notes(html)[0] == {"62": ["Riichi: on 6m.", "Riichi: on 6m."]}
+
+    def test_notes_need_a_round_in_a_longer_log(self):
+        link = link_for(make_log([KAN_ROUND, DRAW_ROUND]))
+
+        with pytest.raises(ParseError, match="needs its round, as this log has several"):
+            render_paifu(f"paifu: {link}\n---\n3: x", MahjongRenderer())
+        html = render_paifu(f"paifu: {link}\n---\n東二-1 3: x\nEast 1 2: y\ne2-1 4: z", MahjongRenderer())
+        assert _notes(html) == [{"1": ["y", "y"]}, {"2": ["x", "x"], "3": ["z", "z"]}]
+
+    def test_title_option(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\ntitle: My game", MahjongRenderer())
+
+        assert '<div class="mahjong-caption">My game</div>' in html
+        assert "<figcaption" not in html
+        assert 'aria-label="My game"' in html
+
+    def test_empty_title_hides_it(self):
+        html = render_paifu(f'paifu: {EXAMPLE_LINK}\ntitle: ""', MahjongRenderer())
+
+        assert 'class="mahjong-caption"' not in html
+        assert 'aria-label="Paifu"' in html
+
+
+def _round_link(rnd, names=("A", "B", "C", "D"), title=None):
+    """A link holding one round, titled as tenhou titles a round's link."""
+    kyoku = rnd[0][0]
+    wind, number = "東南西北"[kyoku // 4], "\uff11\uff12\uff13\uff14"[kyoku % 4]
+    return link_for(
+        make_log([rnd], names=names, title=title or ("Test game", f"第1試合/{wind}{number}局{rnd[0][1]}本場"))
+    )
+
+
+def _all_riichi(result):
+    """East 3 (one stick on the table): every player declares riichi with the tile they draw, and
+    the round ends with ``result``."""
+    rnd = [list(entry) for entry in ABORT_ROUND]
+    for seat, tile in ((2, 47), (3, 11), (0, 19), (1, 29)):
+        rnd[5 + 3 * seat], rnd[6 + 3 * seat] = [tile], ["r60"]
+    rnd[-1] = result
+    return replay_game(parse_paifu_link(link_for(make_log([rnd]))))[0].steps[-1]
+
+
+class TestRoundEnds:
+    def test_four_riichi_put_four_sticks_down(self):
+        end = _all_riichi(["四家立直"])
+
+        assert end.riichi == 1 + 4
+        assert [seat.score for seat in end.seats] == [19000, 29000, 25500, 21500]
+
+    def test_a_triple_ron_takes_the_riichi_tile(self):
+        # Three players ron the last riichi tile (seat 1's), so its stick is never put down.
+        end = _all_riichi(["三家和了"])
+
+        assert end.riichi == 1 + 3
+        assert [seat.score for seat in end.seats] == [19000, 30000, 25500, 21500]
+
+    @pytest.mark.parametrize(
+        "result",
+        [["和了", [0, 0, 0, 0], [0]], ["流局", ["x", 0, 0, 0]]],
+    )
+    def test_malformed_results_are_errors(self, result):
+        rnd = [*KAN_ROUND[:-1], result]
+
+        with pytest.raises(ParseError, match="Invalid paifu"):
+            render_paifu(f"paifu: {link_for(make_log([rnd]))}", MahjongRenderer())
+
+
+class TestStartingScore:
+    def test_from_the_scores(self):
+        # South 2's scores add up to 100000: four players who started on 25000.
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer())
+
+        assert paifu_data(html)["start"] == 25000
+        assert "from 25000" in html
+
+    def test_counts_riichi_sticks_on_the_table(self):
+        # 30000 starts, with a riichi stick left on the table from an earlier round.
+        rnd = [[1, 1, 1], [29000, 30000, 30000, 30000], *DRAW_ROUND[2:]]
+
+        assert paifu_data(render_paifu(f"paifu: {link_for(make_log([rnd]))}", MahjongRenderer()))["start"] == 30000
+
+
+class TestStartRound:
+    LINK = link_for(make_log([DRAW_ROUND, KAN_ROUND, ABORT_ROUND]))
+
+    def test_opens_on_east_1(self):
+        html = render_paifu(f"paifu: {self.LINK}", MahjongRenderer())
+
+        assert paifu_data(html)["round"] == 1
+        assert '<option value="1" selected>東一</option>' in html
+
+    def test_opens_on_the_first_round_without_east_1(self):
+        link = link_for(make_log([DRAW_ROUND, ABORT_ROUND]))
+
+        assert paifu_data(render_paifu(f"paifu: {link}", MahjongRenderer()))["round"] == 0
+
+    @pytest.mark.parametrize("name", ["E2-1", "東二-1", "east 2-1"])
+    def test_round_option(self, name):
+        html = render_paifu(f"paifu: {self.LINK}\nround: {name}\n---\nE2-1 1: Here.", MahjongRenderer())
+        data = paifu_data(html)
+
+        assert data["round"] == 0
+        assert '<option value="0" selected>東二-1</option>' in html
+        steps = len(data["rounds"][0]["s"])
+        assert f'<span class="mahjong-paifu-counter">1 / {steps}</span>' in html
+        # The round's first note shows before mahjong.js runs.
+        assert '<div class="mahjong-paifu-note" aria-live="polite">Here.</div>' in html
+
+    def test_round_must_be_a_round(self):
+        with pytest.raises(ParseError, match="Invalid round value: expected a round such as E1"):
+            parse_paifu_block("paifu: x\nround: first")
+
+    def test_round_must_be_in_the_log(self):
+        expected = r"no round 'S1' in this log \(expected one of: 東二-1 \(E2-1\), 東一 \(E1\)"
+        with pytest.raises(ParseError, match=expected):
+            render_paifu(f"paifu: {self.LINK}\nround: S1", MahjongRenderer())
+
+
+class TestSeveralLinks:
+    def test_rounds_in_game_order(self):
+        links = "\n".join(f"  {_round_link(rnd)}" for rnd in (ABORT_ROUND, KAN_ROUND, DRAW_ROUND))
+        html = render_paifu(f"paifu:\n{links}\n---\n東二-1 3: x", MahjongRenderer())
+        data = paifu_data(html)
+
+        assert [(rnd["w"], rnd["n"], rnd["h"]) for rnd in data["rounds"]] == [
+            ("east", 1, 0),
+            ("east", 2, 1),
+            ("east", 3, 0),
+        ]
+        assert _notes(html) == [None, {"2": ["x", "x"]}, None]
+
+    def test_title_keeps_the_shared_lines(self):
+        html = render_paifu(f"paifu:\n  {_round_link(KAN_ROUND)}\n  {_round_link(DRAW_ROUND)}", MahjongRenderer())
+
+        assert '<div class="mahjong-caption">Test game \u2014 第1試合</div>' in html
+
+    def test_one_link_keeps_its_title(self):
+        html = render_paifu(f"paifu: {_round_link(KAN_ROUND)}", MahjongRenderer())
+
+        assert '<div class="mahjong-caption">Test game \u2014 第1試合/東\uff11局0本場</div>' in html
+
+    def test_links_must_share_players(self):
+        other = _round_link(DRAW_ROUND, names=("A", "B", "C", "E"))
+
+        with pytest.raises(ParseError, match=r"Paifu link 2 is from another game: its players \(A, B, C, E\)"):
+            render_paifu(f"paifu:\n  {_round_link(KAN_ROUND)}\n  {other}", MahjongRenderer())
+
+    def test_a_round_once(self):
+        whole = link_for(make_log([KAN_ROUND, DRAW_ROUND]))
+
+        with pytest.raises(ParseError, match="Round 東二-1 is in paifu links 1 and 2"):
+            render_paifu(f"paifu:\n  {whole}\n  {_round_link(DRAW_ROUND)}", MahjongRenderer())
+
+    def test_names_the_bad_link(self):
+        with pytest.raises(ParseError, match="Paifu link 2: Invalid paifu"):
+            render_paifu(f"paifu:\n  {_round_link(KAN_ROUND)}\n  https://tenhou.net/", MahjongRenderer())

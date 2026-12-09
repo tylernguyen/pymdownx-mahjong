@@ -51,6 +51,40 @@ def test_score_delta_swaps_in_on_hover():
     assert ".mahjong-score:hover .mahjong-score-delta {\n    visibility: visible;" in CSS
 
 
-@pytest.mark.parametrize("selector", [".mahjong-player-name {", ".mahjong-seat:has(.mahjong-player-name) {"])
-def test_player_name_styles(selector):
+@pytest.mark.parametrize(
+    "selector",
+    [
+        ".mahjong-player-name {",
+        ".mahjong-seat:has(.mahjong-player-name) {",
+        ".mahjong-paifu-controls {",
+        ".mahjong-paifu [hidden] {\n    display: none !important;",
+        ".mahjong-paifu-note {",
+        ".mahjong-paifu-mark-note {",
+        ".mahjong-paifu-button:disabled {",
+        ".mahjong-paifu-result-body {",
+        ".mahjong-tile.mahjong-tile-last {",
+        ".mahjong-paifu-timeline {",
+        ".mahjong-paifu-lane {",
+        ".mahjong-paifu-band {",
+        ".mahjong-paifu-playhead {",
+        ".mahjong-paifu-legend,\n.md-typeset .mahjong-paifu-legend {",
+        ".mahjong-paifu-legend-toggle {",
+        ".mahjong-paifu-slider::-webkit-slider-thumb {",
+        ".mahjong-paifu-slider::-moz-range-thumb {",
+        ".mahjong-paifu-slider::-moz-range-progress {",
+    ],
+)
+def test_paifu_viewer_styles(selector):
     assert selector in CSS
+
+
+def test_last_discard_outline():
+    assert "outline: 2px solid var(--mahjong-tile-last);" in CSS
+    assert CSS.count("--mahjong-tile-last:") == 1
+
+
+@pytest.mark.parametrize("mark", ["call", "deal-in", "kan", "riichi", "ryuukyoku", "turn", "win"])
+def test_timeline_colors(mark):
+    # Once in :root and once for dark schemes.
+    assert CSS.count(f"--mahjong-paifu-{mark}:") == 2
+    assert f".mahjong-paifu-mark-{mark} {{" in CSS

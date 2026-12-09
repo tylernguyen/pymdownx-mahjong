@@ -1,0 +1,248 @@
+"""mahjong.js draws each paifu step with the same markup as MahjongRenderer.render_board."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from pymdownx_mahjong.paifu import build_board, render_paifu, replay_game
+from pymdownx_mahjong.renderer import MahjongRenderer
+from pymdownx_mahjong.sprite import TileSprite
+from pymdownx_mahjong.tenhou import parse_paifu_link
+from tests.paifu_logs import ABORT_ROUND, DRAW_ROUND, EXAMPLE_LINK, KAN_ROUND, link_for, make_log, paifu_data
+
+NODE = shutil.which("node")
+SCRIPT = Path(__file__).parent.parent / "pymdownx_mahjong" / "js" / "mahjong.js"
+
+pytestmark = pytest.mark.skipif(NODE is None, reason="needs Node.js to run mahjong.js")
+
+
+def _node(expression, payload):
+    """Evaluate ``expression`` in Node with mahjong.js as ``viewer`` and ``payload`` as ``input``,
+    and return its JSON result."""
+    runner = (
+        "const viewer = require(process.argv[1]);\n"
+        'const input = JSON.parse(require("fs").readFileSync(0, "utf8"));\n'
+        f"process.stdout.write(JSON.stringify({expression}));\n"
+    )
+    result = subprocess.run(
+        [NODE, "-e", runner, str(SCRIPT)], input=json.dumps(payload), capture_output=True, text=True, check=True
+    )
+    return json.loads(result.stdout)
+
+
+def _render_js(data, cases):
+    """Each case's board ([round, step, pov, open]), drawn by mahjong.js."""
+    expression = "input.cases.map(([r, s, pov, open]) => viewer.renderStep(input.data, r, s, pov, open))"
+    return _node(expression, {"data": data, "cases": cases})
+
+
+def _assert_same_boards(link, renderer, steps_per_round=None):
+    game = parse_paifu_link(link)
+    rounds = replay_game(game)
+    data = paifu_data(render_paifu(f"paifu: {link}", renderer, TileSprite()))
+    cases = [
+        [r, s, pov, open_hands]
+        for r, rnd in enumerate(rounds)
+        for s in (steps_per_round or range(len(rnd.steps)))
+        if s < len(rnd.steps)
+        for pov in range(4)
+        for open_hands in (True, False)
+    ]
+    boards = _render_js(data, cases)
+    for (r, s, pov, open_hands), js in zip(cases, boards, strict=True):
+        board = build_board(rounds[r], rounds[r].steps[s], pov, game.names, open_hands)
+        assert js == "".join(renderer.render_board(board, TileSprite())), (r, s, pov, open_hands)
+
+
+@pytest.mark.parametrize("theme", ["auto", "light", "dark"])
+def test_example_matches(theme):
+    _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme), steps_per_round=(0, 1, 41, 62, 63, 64, 103, 104))
+
+
+@pytest.mark.parametrize("closed_kan_style", ["outer", "inner"])
+def test_kans_and_draws_match(closed_kan_style):
+    link = link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND]))
+    _assert_same_boards(link, MahjongRenderer(theme="auto", closed_kan_style=closed_kan_style, table_color="teal"))
+
+
+def test_names_stay_escaped():
+    log = make_log([KAN_ROUND], names=("<img src=x onerror=alert(1)>", "B&B", '"C"', "D'"))
+    link = link_for(log)
+    _assert_same_boards(link, MahjongRenderer(theme="auto"), steps_per_round=(0,))
+    board = _render_js(paifu_data(render_paifu(f"paifu: {link}", MahjongRenderer(), TileSprite())), [[0, 0, 0, True]])[
+        0
+    ]
+
+    assert "<img" not in board
+    assert "&lt;img src=x onerror=alert(1)&gt;" in board
+
+
+def _draw_stops(data, cases):
+    expression = "input.cases.map(([r, s, by, pov]) => viewer.drawStop(input.data, r, s, by, pov))"
+    return [tuple(stop) for stop in _node(expression, {"data": data, "cases": cases})]
+
+
+def test_draw_stops_follow_the_pov():
+    # Round 0 (East 1): 0 deal, 1 A draws, 2 A's kan, 3 A's replacement draw, 4 A discards,
+    # 5 B draws, 6 B discards, 7 C pons, 8 C discards, 9 D draws, 10 D discards, 11 A's kan,
+    # 12 A's replacement draw, 13 A discards, 14 B draws, ..., 16 C draws, ..., 20 D draws,
+    # 21 D's riichi, 22 result. Round 1 (East 2): 0 deal, 1 B draws, 2 B's riichi, 3 C draws,
+    # 4 C discards, 5 result. Round 2 (East 3): 0 deal, 1 C draws, 2 result.
+    link = link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND]))
+    data = paifu_data(render_paifu(f"paifu: {link}", MahjongRenderer(), TileSprite()))
+    cases = [
+        [0, 0, 1, 0],  # A's first draw
+        [0, 1, 1, 0],  # past A's kan to their replacement draw
+        [0, 3, 1, 0],  # past everyone else's turns to A's next (replacement) draw
+        [0, 12, 1, 0],  # A draws no more: the result
+        [0, 0, 1, 2],  # C's first draw comes after their pon
+        [0, 22, 1, 2],  # into the next round's deal
+        [1, 0, 1, 2],  # C's draw in East 2
+        [1, 0, 1, 0],  # A doesn't draw in East 2: its result
+        [2, 1, 1, 3],  # the game's last step
+        [2, 2, 1, 3],  # stays at the end
+        [0, 12, -1, 0],  # back past other turns to A's earlier draw
+        [0, 5, -1, 1],  # B has no earlier draw: the deal
+        [1, 0, -1, 3],  # back into the last round's result
+        [0, 0, -1, 0],  # stays at the start
+    ]
+
+    assert _draw_stops(data, cases) == [
+        (0, 1),
+        (0, 3),
+        (0, 12),
+        (0, 22),
+        (0, 16),
+        (1, 0),
+        (1, 3),
+        (1, 5),
+        (2, 2),
+        (2, 2),
+        (0, 3),
+        (0, 0),
+        (0, 22),
+        (0, 0),
+    ]
+
+
+def _timeline(data, round_index, pov):
+    return _node(
+        "viewer.timelineMarkup(input.data, input.round, input.pov)", {"data": data, "round": round_index, "pov": pov}
+    )
+
+
+def _lanes(markup):
+    """Each lane's markers as (kind, step), and whether it has a riichi band."""
+    lanes = re.findall(r'<div class="mahjong-paifu-lane[^"]*">(.*?)</div>', markup["lanes"])
+    return [
+        (re.findall(r'mahjong-paifu-mark-([a-z-]+)" style="--at:[0-9.e-]+" data-step="(\d+)"', lane), "band" in lane)
+        for lane in lanes
+    ]
+
+
+def test_timeline_lanes_follow_the_pov():
+    data = paifu_data(render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer(), TileSprite()))
+    markup = _timeline(data, 0, 1)
+    names = re.findall(
+        r'<button type="button" class="mahjong-paifu-name([^"]*)" data-seat="(\d)" aria-pressed="(true|false)" '
+        r"title=\"View from [^\"]+'s seat\">([^<]+)</button>",
+        markup["names"],
+    )
+    lanes = _lanes(markup)
+
+    # POV (seat 1) first, then the others in turn order.
+    assert names == [
+        (" is-pov", "1", "true", "渡辺太"),
+        ("", "2", "false", "三浦智博"),
+        ("", "3", "false", "竹内元太"),
+        ("", "0", "false", "佐々木寿人"),
+    ]
+    assert len(lanes) == 4
+    pov, shimo, toimen, kami = lanes
+    assert [m for m in pov[0] if m[0] != "turn"] == [("call", "63"), ("win", "104")]
+    assert sum(m[0] == "turn" for m in pov[0]) == 12
+    assert [m for m in shimo[0] if m[0] != "turn"] == [("call", "41"), ("call", "81")]
+    assert [m for m in toimen[0] if m[0] != "turn"] == [("call", "59")]
+    # The riichi player is shaded from their declaration on.
+    assert [m for m in kami[0] if m[0] != "turn"] == [("riichi", "62")]
+    assert [lane[1] for lane in lanes] == [False, False, False, True]
+    assert markup["lanes"].endswith('<span class="mahjong-paifu-playhead" style="--at:0"></span>')
+    assert 'data-step="62" title="佐々木寿人 declares riichi, discarding 6 Man"' in markup["lanes"]
+
+
+def test_timeline_marks_kans_ron_and_ryuukyoku():
+    link = link_for(make_log([KAN_ROUND, DRAW_ROUND]))
+    data = paifu_data(render_paifu(f"paifu: {link}", MahjongRenderer(), TileSprite()))
+    a, b, c, d = (markers for markers, _ in _lanes(_timeline(data, 0, 0)))
+
+    assert ("kan", "2") in a
+    assert ("kan", "11") in a
+    assert ("win", "22") in a
+    assert ("call", "7") in c
+    assert ("kan", "17") in c
+    assert ("riichi", "21") in d
+    assert ("deal-in", "22") in d
+    assert not any(kind in ("win", "deal-in", "ryuukyoku") for kind, _ in b)
+    # An exhaustive draw ends every lane.
+    for markers, _ in _lanes(_timeline(data, 1, 2)):
+        assert markers[-1] == ("ryuukyoku", "5")
+
+
+def test_timeline_escapes_names_and_events():
+    log = make_log([KAN_ROUND], names=("<img src=x onerror=alert(1)>", "B", "C", "D"))
+    data = paifu_data(render_paifu(f"paifu: {link_for(log)}", MahjongRenderer(), TileSprite()))
+    markup = _timeline(data, 0, 0)
+
+    assert "<img" not in markup["names"] + markup["lanes"]
+    assert "&lt;img src=x onerror=alert(1)&gt;" in markup["names"]
+    assert 'title="&lt;img src=x onerror=alert(1)&gt; draws 1 Man"' in markup["lanes"]
+
+
+def test_timeline_notes_row():
+    data = paifu_data(render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n105: The <end>\n63: Riichi", MahjongRenderer()))
+    markup = _timeline(data, 0, 1)
+
+    # A Notes row on top: its label leads the names, its markers the lanes.
+    assert markup["names"].startswith(
+        '<span class="mahjong-paifu-name mahjong-paifu-notes-label" aria-hidden="true">Notes</span><button'
+    )
+    assert markup["lanes"].startswith(
+        '<div class="mahjong-paifu-lane mahjong-paifu-lane-notes">'
+        '<i class="mahjong-paifu-mark mahjong-paifu-mark-note" style="--at:0.5961538461538461" data-step="62" '
+        'title="Riichi"></i>'
+        '<i class="mahjong-paifu-mark mahjong-paifu-mark-note" style="--at:1" data-step="104" title="The &lt;end&gt;">'
+        "</i></div>"
+    )
+    # The players' lanes are unchanged below it.
+    assert len(_lanes(markup)) == 5
+
+
+def test_timeline_without_notes_has_no_notes_row():
+    data = paifu_data(render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer()))
+    markup = _timeline(data, 0, 1)
+
+    assert "notes" not in markup["names"] + markup["lanes"]
+
+
+def test_note_stops():
+    # Notes at East 1 step 5, East 2 steps 1 and 4; East 3 has none.
+    link = link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND]))
+    data = paifu_data(render_paifu(f"paifu: {link}\n---\n東一 5: a\n東二-1 1: b\n東二-1 4: c", MahjongRenderer()))
+    cases = [
+        [0, 0, 1],  # to East 1's note
+        [0, 4, 1],  # on to East 2's first, across the round's end
+        [1, 0, 1],  # East 2's first note is its deal
+        [1, 3, 1],  # no more notes: stay
+        [2, 1, -1],  # back across East 3 to East 2's last
+        [1, 0, -1],  # back to East 1's
+        [0, 4, -1],  # none before: stay
+    ]
+    stops = _node(
+        "input.cases.map(([r, s, by]) => viewer.noteStop(input.data, r, s, by))", {"data": data, "cases": cases}
+    )
+
+    assert stops == [[0, 4], [1, 0], [1, 3], None, [1, 3], [0, 4], None]
