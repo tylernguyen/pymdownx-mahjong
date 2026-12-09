@@ -22,7 +22,7 @@ class TestTile:
 
     def test_tile_honor(self):
         tile = Tile(suit="z", number=1)
-        assert tile.display_name == "East"
+        assert tile.display_name == "Ton"
 
     def test_tile_red_dora(self):
         tile = Tile(suit="m", number=0)
@@ -44,9 +44,9 @@ class TestMahjongParser:
         tiles = parser.parse_tiles("1234567z")
 
         assert len(tiles) == 7
-        assert tiles[0].display_name == "East"
-        assert tiles[3].display_name == "North"
-        assert tiles[6].display_name == "Red Dragon"
+        assert tiles[0].display_name == "Ton"
+        assert tiles[3].display_name == "Pei"
+        assert tiles[6].display_name == "Chun"
 
     def test_parse_red_dora(self):
         parser = MahjongParser()

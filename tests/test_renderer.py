@@ -327,14 +327,14 @@ class TestAccessibility:
     def test_added_kan_tiles_labelled(self):
         html = MahjongRenderer().render(parse_hand("(111+1z<)"))
 
-        assert html.count('aria-label="East (called)"') == 1
-        assert html.count('aria-label="East (added)"') == 1
-        assert html.count('aria-label="East"') == 2
+        assert html.count('aria-label="Ton (called)"') == 1
+        assert html.count('aria-label="Ton (added)"') == 1
+        assert html.count('aria-label="Ton"') == 2
 
     def test_closed_kan_tiles_have_no_note(self):
         html = MahjongRenderer().render(parse_hand("[1111z]"))
 
-        assert html.count('aria-label="East"') == 2
+        assert html.count('aria-label="Ton"') == 2
 
 
 class TestRendererValidation:

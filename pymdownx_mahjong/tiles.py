@@ -14,13 +14,13 @@ class TileInfo(NamedTuple):
 
 _SUIT_NAMES: Final[dict[str, str]] = {"m": "Man", "p": "Pin", "s": "Sou"}
 _HONOR_NAMES: Final[dict[int, str]] = {
-    1: "East",
-    2: "South",
-    3: "West",
-    4: "North",
-    5: "White Dragon",
-    6: "Green Dragon",
-    7: "Red Dragon",
+    1: "Ton",
+    2: "Nan",
+    3: "Sha",
+    4: "Pei",
+    5: "Haku",
+    6: "Hatsu",
+    7: "Chun",
 }
 
 
