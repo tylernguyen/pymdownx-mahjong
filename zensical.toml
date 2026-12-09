@@ -19,6 +19,10 @@ extra_css = [
     "stylesheets/simpleicons.css",
 ]
 
+extra_javascript = [
+    "javascripts/mahjong.js",
+]
+
 [project.theme]
 features = [
     "content.action.edit",

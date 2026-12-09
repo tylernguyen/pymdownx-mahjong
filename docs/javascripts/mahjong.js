@@ -1,0 +1,1 @@
+../../pymdownx_mahjong/js/mahjong.js
