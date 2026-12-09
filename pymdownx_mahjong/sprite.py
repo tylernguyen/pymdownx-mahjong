@@ -85,12 +85,17 @@ class TileSprite:
     def __init__(self) -> None:
         self._symbols: dict[str, str] = {}
 
-    def use(self, asset_name: str, theme: str, width: int = TILE_WIDTH, height: int = TILE_HEIGHT) -> str:
-        """Register a symbol (a tile, a stick with theme 'tenbou', or a round marker with
-        MARKER_THEME) and return an SVG that references it."""
+    def add(self, asset_name: str, theme: str) -> None:
+        """Register a symbol without referencing it, for markup built elsewhere (e.g. in the browser)."""
         sid = symbol_id(asset_name, theme)
         if sid not in self._symbols:
             self._symbols[sid] = load_symbol(asset_name, theme)
+
+    def use(self, asset_name: str, theme: str, width: int = TILE_WIDTH, height: int = TILE_HEIGHT) -> str:
+        """Register a symbol (a tile, a stick with theme 'tenbou', or a round marker with
+        MARKER_THEME) and return an SVG that references it."""
+        self.add(asset_name, theme)
+        sid = symbol_id(asset_name, theme)
         return (
             f'<svg width="{width}" height="{height}" aria-hidden="true" focusable="false">'
             f'<use xlink:href="#{sid}"/></svg>'

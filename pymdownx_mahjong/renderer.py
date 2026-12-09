@@ -210,7 +210,19 @@ class MahjongRenderer:
         # A figcaption names the figure; otherwise give it a generic accessible name.
         label_attr = "" if title else ' aria-label="Mahjong hand"'
         parts.append(f'<figure class="{self.css_class}{self._theme_class}"{self._style_attr}{data_attr}{label_attr}>')
+        parts.extend(self.render_board(hand, sprite))
 
+        if title:
+            parts.append(f'<figcaption class="mahjong-caption">{html.escape(title, quote=True)}</figcaption>')
+
+        parts.append("</figure>")
+
+        return self._join(parts, sprite, page_sprite)
+
+    def render_board(self, hand: Hand, sprite: TileSprite) -> list[str]:
+        """Render a hand's figure contents: the dora row and each player, on a table when
+        there are other players. The paifu viewer's browser script mirrors this markup."""
+        parts: list[str] = []
         # With other players, the same pieces sit on a square table: the dora row in the
         # center, and each player's discards, status and hand along their own edge.
         on_table = bool(hand.opponents)
@@ -245,13 +257,7 @@ class MahjongRenderer:
             parts.extend(body)
         if on_table:
             parts.append("</div>")
-
-        if title:
-            parts.append(f'<figcaption class="mahjong-caption">{html.escape(title, quote=True)}</figcaption>')
-
-        parts.append("</figure>")
-
-        return self._join(parts, sprite, page_sprite)
+        return parts
 
     def _render_dora_row(self, hand: Hand, sprite: TileSprite) -> list[str]:
         """Render the dora indicators, with the round and tiles remaining beside them."""
