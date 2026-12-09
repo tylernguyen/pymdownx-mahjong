@@ -194,18 +194,27 @@ class TenhouGame:
 
 
 def parse_paifu_link(text: str) -> TenhouGame:
-    """Parse a tenhou.net/5 or /6 ``#json=`` link (percent-encoded or not), or the JSON itself.
+    """Parse a tenhou log link (``?log=<id>``, fetched from tenhou.net), a tenhou.net/5 or /6
+    ``#json=`` link (percent-encoded or not), or the JSON itself.
 
     Raises:
         ParseError: If it isn't a tenhou JSON log
     """
     text = text.strip()
+    from .mjlog import fetch_log, find_log_id, mjlog_to_json  # here, as mjlog imports this module
+
+    log_id = find_log_id(text)
+    if log_id:
+        return _parse_game(mjlog_to_json(fetch_log(log_id), log_id))
     if "#json=" in text:
         payload = text.split("#json=", 1)[1]
     elif text.startswith("{"):
         payload = text
     else:
-        raise ParseError("Invalid paifu: expected a tenhou.net/5 or /6 link with #json=, or the log's JSON")
+        raise ParseError(
+            "Invalid paifu: expected a tenhou log link (?log=...), a tenhou.net/5 or /6 link with #json=, "
+            "or the log's JSON"
+        )
     if "%" in payload:
         payload = urllib.parse.unquote(payload)
     try:

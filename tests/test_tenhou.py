@@ -48,7 +48,9 @@ class TestLinks:
         assert parse_paifu_link(json.dumps(log)).names == ("Player 1", "Player 2", "Player 3", "Player 4")
 
     def test_other_text_is_rejected(self):
-        with pytest.raises(ParseError, match=r"expected a tenhou\.net/5 or /6 link"):
+        with pytest.raises(
+            ParseError, match=r"expected a tenhou log link \(\?log=\.\.\.\), a tenhou\.net/5 or /6 link"
+        ):
             parse_paifu_link("https://example.com/")
 
     def test_malformed_json(self):

@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from typing import Any, Final
 
 from .extension import _FALSE_VALUES, _TRUE_VALUES
+from .mjlog import link_seat
 from .parser import (
     DEFAULT_STARTING_SCORE,
     MAX_DORA_INDICATORS,
@@ -599,7 +600,7 @@ def _serialize_step(rnd: PaifuRound, step: PaifuStep, result_html: str) -> dict[
 class PaifuOptions:
     # One link, or several: each a round or more of the same game.
     links: tuple[str, ...]
-    pov: int | str | None = None  # None: seat 0
+    pov: int | str | None = None  # None: the first log link's tw, or seat 0
     round: str | None = None  # the round shown first; None: E1, or the log's first round
     open_hands: bool = True
     title: str | None = None
@@ -918,8 +919,10 @@ class _PlainText(HTMLParser):
 
 
 def _default_pov(options: PaifuOptions) -> int | str:
-    """The pov option, or seat 0."""
-    return options.pov if options.pov is not None else 0
+    """The pov option, or the seat the first log link starts from (its tw), or seat 0."""
+    if options.pov is not None:
+        return options.pov
+    return next((seat for seat in map(link_seat, options.links) if seat is not None), 0)
 
 
 def _resolve_pov(pov: int | str, names: tuple[str, ...], log_names: tuple[str, ...]) -> int:
