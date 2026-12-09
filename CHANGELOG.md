@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1] - Unreleased
+
+### Fixed
+
+- fix: paifu buttons no longer scroll the page up on mobile Safari.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
