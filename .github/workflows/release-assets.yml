@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Upload `mahjong.css`
+      - name: Upload `mahjong.css` and `mahjong.js`
         uses: softprops/action-gh-release@v3
         with:
-          files: pymdownx_mahjong/css/mahjong.css
+          files: |
+            pymdownx_mahjong/css/mahjong.css
+            pymdownx_mahjong/js/mahjong.js
