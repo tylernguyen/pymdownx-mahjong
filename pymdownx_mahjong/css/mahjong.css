@@ -380,6 +380,60 @@
     );
 }
 
+/* After a riichi win, a revealed slot's two tiles lie face-up: the ura dora indicator, turned
+   up from under it, above the dora indicator, each a single tile with its own edge. */
+.mahjong-dora-stack {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mahjong-dora-wall .mahjong-dora-stack .mahjong-tile {
+    margin-bottom: var(--mahjong-tile-depth);
+}
+
+.mahjong-dora-wall .mahjong-dora-stack .mahjong-tile::before {
+    height: var(--mahjong-tile-depth);
+    background: linear-gradient(
+        to bottom,
+        var(--mahjong-wall-edge) calc(var(--mahjong-tile-depth) * 0.7),
+        var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.7)
+    );
+}
+
+/* The paifu viewer turns the ura dora up as it reaches a riichi win's end (mahjong.js adds
+   is-revealing): each ura slides up face-up from under its indicator, one slot after another
+   (--mahjong-reveal-order, from the right). */
+.mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {
+    z-index: 0;
+    animation: mahjong-ura-reveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--mahjong-reveal-order, 0) * 0.5s);
+}
+
+.mahjong-dora-stack.is-revealing > .mahjong-tile:last-child {
+    z-index: 1;
+}
+
+@keyframes mahjong-ura-reveal {
+    0% {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {
+        animation: none;
+    }
+}
+
 /* Status row - between the discards and the hand: seat wind and score at the left,
    riichi/honba sticks flush with the right edge. Scaled to 90% like the dora row. */
 .mahjong-status {

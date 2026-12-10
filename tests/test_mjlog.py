@@ -360,3 +360,26 @@ class TestFetch:
         assert '"pov":2' in html
         assert '"pov":1' in render_paifu(f"paifu: {LOG_LINK}\npov: 1", MahjongRenderer())
         assert len(tenhou) == 1
+
+
+@pytest.fixture(scope="module")
+def rounds(data):
+    return replay_game(_parse_game(data))
+
+
+class TestUraDora:
+    """East 3: seat 2, the dealer, wins by tsumo after riichi, with 2 ura dora."""
+
+    def test_a_riichi_win_shows_the_ura_dora(self, rounds):
+        end = rounds[2].steps[-1]
+
+        assert end.ura == tuple(end.result.ura[: len(end.dora)])
+        assert end.ura
+        # Only the round's end shows them.
+        assert all(not step.ura for step in rounds[2].steps[:-1])
+
+    def test_a_win_without_riichi_shows_none(self, rounds):
+        no_riichi = [rnd for rnd in rounds if rnd.steps[-1].result.wins and not rnd.steps[-1].ura]
+
+        assert no_riichi
+        assert all(not rnd.steps[-1].result.ura for rnd in no_riichi)

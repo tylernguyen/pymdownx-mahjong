@@ -672,6 +672,20 @@ class TestDoraWall:
         assert tiles.count('aria-hidden="true"></span>') == 4
         assert "Face-down tile" not in tiles
 
+    def test_ura_dora_above_their_indicators(self):
+        parsed = parse_hand("123m")
+        parsed.dora_indicators = MahjongParser().parse_tiles("3m7z")
+        parsed.ura_indicators = MahjongParser().parse_tiles("9p")
+        html = MahjongRenderer().render(parsed)
+        tiles = html.split('<span class="mahjong-dora-tiles mahjong-dora-wall">')[1]
+
+        assert 'aria-label="Dora indicators, with ura dora"' in html
+        # The first indicator's slot holds its ura dora above it; the second has none.
+        stack, rest = tiles.split('<span class="mahjong-dora-stack">')[1].split("</span></span>", 1)
+        assert stack.index('aria-label="9 Pin (ura dora)"') < stack.index('aria-label="3 Man"')
+        assert 'aria-label="Chun"' in rest
+        assert "mahjong-dora-stack" not in rest
+
 
 class TestDoraLabel:
     @pytest.mark.parametrize(("dora", "label"), [("3m", "Dora indicator"), ("3m7z", "Dora indicators")])

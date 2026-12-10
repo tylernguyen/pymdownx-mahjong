@@ -529,7 +529,7 @@ class TestRender:
 
         assert '<strong>A</strong> Ron from D <span lang="ja">満貫12000点</span>' in panel
         assert '<li lang="ja">嶺上開花(1飜)</li>' in panel
-        assert 'class="mahjong-paifu-ura">Ura dora <span class="mahjong-inline mahjong-theme-light">' in panel
+        assert "Ura dora" not in panel
         assert '<span class="mahjong-paifu-delta mahjong-score-delta-positive">+12,000</span>' in panel
         assert '<span class="mahjong-paifu-delta">±0</span>' in panel
 
@@ -554,7 +554,7 @@ class TestRender:
         render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(theme="light"), sprite)
         symbols = sprite.render_symbols()
 
-        # The ura dora, a replacement draw and the ron tile, as well as the sticks and markers.
+        # Tiles from later steps (a replacement draw, the ron tile), as well as the sticks and markers.
         for symbol in (
             "mj-light-9m",
             "mj-light-9p",

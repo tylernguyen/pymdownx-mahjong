@@ -9,6 +9,7 @@
 ### Changed
 
 - feat: paifu draws labelled Ryuukyoku
+- feat: paifu ura dora shown above the dora indicators after a riichi win, not in the result panel
 - perf: paifu step data delta-encoded; viewers lazy-init via `IntersectionObserver`
 - refactor: shared option parser for hand and paifu blocks; indented `key:` lines under `paifu:` parse as options
 

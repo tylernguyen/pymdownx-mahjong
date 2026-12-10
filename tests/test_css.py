@@ -68,6 +68,8 @@ def test_score_delta_swaps_in_on_hover():
         ".mahjong-paifu-band {",
         ".mahjong-paifu-playhead {",
         ".mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {",
+        ".mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {",
+        "@keyframes mahjong-ura-reveal {",
         ".mahjong-paifu-legend,\n.md-typeset .mahjong-paifu-legend {",
         ".mahjong-paifu-legend-toggle {",
         ".mahjong-paifu-slider::-webkit-slider-thumb {",
@@ -89,3 +91,11 @@ def test_timeline_colors(mark):
     # Once in :root and once for dark schemes.
     assert CSS.count(f"--mahjong-paifu-{mark}:") == 2
     assert f".mahjong-paifu-mark-{mark} {{" in CSS
+
+
+def test_ura_reveal_respects_reduced_motion():
+    reduced = CSS.split("@media (prefers-reduced-motion: reduce) {")[1].split("\n}\n")[0]
+
+    # As specific as the animation's own selectors, so it wins over them.
+    assert ".mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {" in reduced
+    assert "animation: none;" in reduced

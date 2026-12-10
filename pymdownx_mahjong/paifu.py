@@ -105,6 +105,7 @@ class PaifuStep:
     remaining: int
     last: tuple[int, int] | None = None  # the latest discard: (seat, index in their discards)
     result: PaifuResult | None = None
+    ura: tuple[str, ...] = ()  # the tiles under the dora indicators, once a riichi win reveals them
 
 
 @dataclass(frozen=True)
@@ -202,7 +203,14 @@ class _Replay:
     def name(self, seat: int) -> str:
         return self.game.names[seat]
 
-    def snapshot(self, kind: str, event: str, seat: int | None = None, result: PaifuResult | None = None) -> None:
+    def snapshot(
+        self,
+        kind: str,
+        event: str,
+        seat: int | None = None,
+        result: PaifuResult | None = None,
+        ura: tuple[str, ...] = (),
+    ) -> None:
         self.steps.append(
             PaifuStep(
                 event=event,
@@ -214,6 +222,7 @@ class _Replay:
                 remaining=self.remaining,
                 last=self.last,
                 result=result,
+                ura=ura,
             )
         )
 
@@ -292,7 +301,9 @@ class _Replay:
                 rinshan = True
 
         event, result = self.result()
-        self.snapshot("result", event, result=result)
+        # A riichi win reveals the ura dora indicators, one under each dora indicator.
+        riichi_win = any(win.who in self.paid_riichi for win in result.wins)
+        self.snapshot("result", event, result=result, ura=result.ura[: self.revealed] if riichi_win else ())
         return self.steps
 
     def discard(self, turn: int, action: int | str) -> None:
@@ -553,6 +564,7 @@ def build_board(
     board = hands[pov]
     board.opponents = {position: hands[(pov + i) % PLAYERS] for i, position in enumerate(OPPONENT_SEATS, 1)}
     board.dora_indicators = [_tile(notation) for notation in step.dora]
+    board.ura_indicators = [_tile(notation) for notation in step.ura]
     board.riichi = step.riichi
     board.honba = rnd.honba
     board.round_wind = rnd.wind
@@ -597,6 +609,8 @@ def _serialize_step(rnd: PaifuRound, step: PaifuStep, result_html: str) -> dict[
     # Always given, as later steps only carry what changes (see _step_changes).
     data["a"] = step.seat
     data["l"] = list(step.last) if step.last else None
+    if step.ura:
+        data["u"] = list(step.ura)
     if step.result:
         data["x"] = result_html
         # For the timeline: who won, and who dealt in on a ron.
@@ -960,9 +974,8 @@ def _format_delta(delta: int) -> str:
     return f"{delta:+,}"
 
 
-def _render_result(renderer: MahjongRenderer, game: TenhouGame, result: PaifuResult, sprite: TileSprite) -> str:
-    """The result panel for a round's end: each win's points and yaku, the ura dora, and the
-    score changes."""
+def _render_result(game: TenhouGame, result: PaifuResult) -> str:
+    """The result panel for a round's end: each win's points and yaku, and the score changes."""
     names = game.names
     parts = ['<div class="mahjong-paifu-result-body">']
     for win in result.wins:
@@ -981,17 +994,14 @@ def _render_result(renderer: MahjongRenderer, game: TenhouGame, result: PaifuRes
             f'<p class="mahjong-paifu-win"><strong>{html.escape(_DRAW_NAMES.get(result.name, "Draw"))}</strong> '
             f'<span lang="ja">{html.escape(result.name)}</span></p>'
         )
-    if result.ura:
-        inline = MahjongRenderer(theme=renderer.theme, css_class="mahjong-inline")
-        tiles = inline.render_tiles([_tile(notation) for notation in result.ura], sprite=sprite)
-        parts.append(f'<p class="mahjong-paifu-ura">Ura dora {tiles}</p>')
     parts.append('<ul class="mahjong-paifu-deltas">')
     for seat, delta in enumerate(result.deltas):
         sign = f" mahjong-score-delta-{'positive' if delta > 0 else 'negative'}" if delta else ""
         parts.append(
             f'<li>{html.escape(names[seat])} <span class="mahjong-paifu-delta{sign}">{_format_delta(delta)}</span></li>'
         )
-    parts.append("</ul></div>")
+    parts.append("</ul>")
+    parts.append("</div>")
     return "".join(parts)
 
 
@@ -1002,6 +1012,7 @@ def _register_symbols(renderer: MahjongRenderer, rounds: list[PaifuRound], sprit
     for rnd in rounds:
         for step in rnd.steps:
             notations.update(step.dora)
+            notations.update(step.ura)
             for view in step.seats:
                 notations.update(view.closed)
                 notations.update(view.discards)
@@ -1078,9 +1089,7 @@ def render_paifu(
                 "d": rnd.dealer,
                 "s": _step_changes(
                     [
-                        _serialize_step(
-                            rnd, step, _render_result(renderer, game, step.result, sprite) if step.result else ""
-                        )
+                        _serialize_step(rnd, step, _render_result(game, step.result) if step.result else "")
                         for step in rnd.steps
                     ]
                 ),

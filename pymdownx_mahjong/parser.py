@@ -95,6 +95,8 @@ class Hand:
     closed_tiles: list[Tile] = field(default_factory=list)
     melds: list[Meld] = field(default_factory=list)
     dora_indicators: list[Tile] = field(default_factory=list)
+    # Shown face-up above the dora indicators (one each, in order), as after a riichi win.
+    ura_indicators: list[Tile] = field(default_factory=list)
     draw_tile: Tile | None = None
     discards: list[Tile] = field(default_factory=list)
     honba: int = 0
@@ -411,7 +413,7 @@ class MahjongParser:
         Raises:
             ParseError: If any tile appears more than 4 times
         """
-        tiles = list(hand.dora_indicators)
+        tiles = [*hand.dora_indicators, *hand.ura_indicators]
         for player in (hand, *hand.opponents.values()):
             tiles.extend(player.all_tiles)
             tiles.extend(tile for tile in player.discards if not tile.is_called)

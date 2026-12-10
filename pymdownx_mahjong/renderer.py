@@ -266,7 +266,7 @@ class MahjongRenderer:
             return []
         parts = ['<div class="mahjong-dora-row">']
         if hand.dora_indicators:
-            parts.extend(self._render_dora_section(hand.dora_indicators, sprite))
+            parts.extend(self._render_dora_section(hand.dora_indicators, hand.ura_indicators, sprite))
         if has_round_info:
             parts.extend(self._render_round_info(hand))
         parts.append("</div>")
@@ -434,16 +434,26 @@ class MahjongRenderer:
             parts.insert(1, sprite.render())
         return "".join(parts)
 
-    def _render_dora_section(self, tiles: list[Tile], sprite: TileSprite) -> list[str]:
+    def _render_dora_section(self, tiles: list[Tile], ura: list[Tile], sprite: TileSprite) -> list[str]:
         """Render the dora indicators as a stretch of the dead wall: two-high stacks, with
-        face-down tiles filling the 5 slots to the left of the indicators."""
+        face-down tiles filling the 5 slots to the left of the indicators. A slot with an ura
+        dora indicator shows it face-up above its dora indicator, turned up from underneath."""
         label = "Dora indicator" if len(tiles) == 1 else "Dora indicators"
+        if ura:
+            label += ", with ura dora"
         parts = [
             f'<div class="mahjong-dora" role="group" aria-label="{label}">',
             '<span class="mahjong-dora-tiles mahjong-dora-wall">',
         ]
         parts.extend([self._WALL_BACK_TILE_HTML] * (MAX_DORA_INDICATORS - len(tiles)))
-        parts.extend(self._render_tile(tile, sprite) for tile in tiles)
+        for index, tile in enumerate(tiles):
+            if index < len(ura):
+                parts.append(
+                    f'<span class="mahjong-dora-stack">{self._render_tile(ura[index], sprite, note=" (ura dora)")}'
+                    f"{self._render_tile(tile, sprite)}</span>"
+                )
+            else:
+                parts.append(self._render_tile(tile, sprite))
         parts.extend(["</span>", "</div>"])
         return parts
 

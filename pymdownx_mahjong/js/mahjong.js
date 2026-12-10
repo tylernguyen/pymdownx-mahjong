@@ -348,13 +348,20 @@
         var parts = ['<div class="mahjong-dora-row">'];
         if (board.dora.length) {
             var label = board.dora.length === 1 ? "Dora indicator" : "Dora indicators";
+            if (board.ura.length) label += ", with ura dora";
             parts.push(
                 '<div class="mahjong-dora" role="group" aria-label="' + label + '">',
                 '<span class="mahjong-dora-tiles mahjong-dora-wall">'
             );
             for (var i = board.dora.length; i < MAX_DORA_INDICATORS; i++) parts.push(WALL_BACK_TILE_HTML);
-            board.dora.forEach(function (tile) {
-                parts.push(self.tile(tile));
+            board.dora.forEach(function (tile, index) {
+                if (index < board.ura.length) {
+                    parts.push(
+                        '<span class="mahjong-dora-stack">' + self.tile(board.ura[index], " (ura dora)") + self.tile(tile) + "</span>"
+                    );
+                } else {
+                    parts.push(self.tile(tile));
+                }
             });
             parts.push("</span>", "</div>");
         }
@@ -461,6 +468,7 @@
             board.opponents[position] = hands[(pov + i + 1) % 4];
         });
         board.dora = step.o.map(parseToken);
+        board.ura = (step.u || []).map(parseToken);
         board.riichi = step.k;
         board.honba = round.h;
         board.roundWind = round.w;
@@ -946,6 +954,17 @@
         table.className = fresh.className;
         table.replaceChildren.apply(table, Array.prototype.slice.call(fresh.childNodes));
         this.highlightLast(step);
+        // Arriving at a riichi win's end turns the ura dora up, one slot after another from the
+        // right; redrawing the same step (a new POV, hands shown) leaves them in place.
+        var shown = this.round + ":" + this.step;
+        if (shown !== this.shownStep) {
+            var stacks = table.querySelectorAll(".mahjong-dora-stack");
+            for (var i = 0; i < stacks.length; i++) {
+                stacks[i].style.setProperty("--mahjong-reveal-order", String(stacks.length - 1 - i));
+                stacks[i].classList.add("is-revealing");
+            }
+        }
+        this.shownStep = shown;
 
         this.roundSelect.value = String(this.round);
         this.slider.max = String(this.steps() - 1);

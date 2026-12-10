@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from pymdownx_mahjong.mjlog import mjlog_to_json
 from pymdownx_mahjong.paifu import build_board, render_paifu, replay_game
 from pymdownx_mahjong.renderer import MahjongRenderer
 from pymdownx_mahjong.sprite import TileSprite
@@ -48,8 +49,8 @@ def _assert_same_boards(link, renderer, steps_per_round=None):
     cases = [
         [r, s, pov, open_hands]
         for r, rnd in enumerate(rounds)
-        for s in (steps_per_round or range(len(rnd.steps)))
-        if s < len(rnd.steps)
+        # Negative steps count from the round's end.
+        for s in (step % len(rnd.steps) for step in (steps_per_round or range(len(rnd.steps))))
         for pov in range(4)
         for open_hands in (True, False)
     ]
@@ -267,3 +268,9 @@ def test_round_names():
     ]
 
     assert _node("input.map(viewer.roundName)", rounds) == ["E1", "E2-1"]
+
+
+def test_ura_dora_boards_match():
+    # The real game's East 3 ends in a riichi tsumo, showing the ura dora under the indicators.
+    log = mjlog_to_json((Path(__file__).parent / "data" / "mjlog.xml").read_text(encoding="utf-8"), "x")
+    _assert_same_boards(json.dumps(log, ensure_ascii=False), MahjongRenderer(), steps_per_round=[0, -1])
