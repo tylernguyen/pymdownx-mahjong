@@ -624,6 +624,21 @@
         return match && { id: match[1], round: match[2] || null, step: match[3] ? Number(match[3]) : null };
     }
 
+    /* The point nearest (x, y) within radius, of points {x, y}: its index, or -1. A later point
+       (drawn on top) wins a tie. */
+    function nearestPoint(points, x, y, radius) {
+        var best = -1;
+        var bestDistance = radius * radius;
+        points.forEach(function (point, index) {
+            var distance = (point.x - x) * (point.x - x) + (point.y - y) * (point.y - y);
+            if (distance <= bestDistance) {
+                best = index;
+                bestDistance = distance;
+            }
+        });
+        return best;
+    }
+
     function Viewer(figure) {
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
@@ -655,6 +670,36 @@
         this.controls.hidden = false;
         this.render();
     }
+
+    /* Show the score of the graph's point nearest the event, if it's near one; hide it otherwise. */
+    Viewer.prototype.showGraphTip = function (graph, event) {
+        var tip = this.result.querySelector(".mahjong-paifu-tip");
+        var active = this.result.querySelector(".mahjong-paifu-marker.is-active");
+        var matrix = graph && graph.getScreenCTM();
+        var markers = graph ? graph.querySelectorAll(".mahjong-paifu-marker") : [];
+        var index = -1;
+        var points = [];
+        if (matrix) {
+            var spot = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+            points = Array.prototype.map.call(markers, function (marker) {
+                return { x: Number(marker.getAttribute("data-x")), y: Number(marker.getAttribute("data-y")) };
+            });
+            index = nearestPoint(points, spot.x, spot.y, 16);
+        }
+        var marker = index < 0 ? null : markers[index];
+        if (active && active !== marker) active.classList.remove("is-active");
+        if (!tip) return;
+        if (!marker) {
+            tip.hidden = true;
+            return;
+        }
+        marker.classList.add("is-active");
+        var scale = graph.getBoundingClientRect().width / graph.viewBox.baseVal.width;
+        tip.textContent = marker.getAttribute("data-score");
+        tip.style.left = points[index].x * scale + "px";
+        tip.style.top = points[index].y * scale + "px";
+        tip.hidden = false;
+    };
 
     Viewer.prototype.steps = function () {
         return this.data.rounds[this.round].s.length;
@@ -928,6 +973,15 @@
                 self.setPov(number - 1);
             };
         });
+        // The score graph's tooltip: the score of the point nearest the pointer, or a tap.
+        var graphTip = function (event) {
+            self.showGraphTip(event.target.closest && event.target.closest(".mahjong-paifu-graph"), event);
+        };
+        this.result.addEventListener("pointermove", graphTip);
+        this.result.addEventListener("pointerdown", graphTip);
+        this.result.addEventListener("pointerleave", function (event) {
+            if (event.pointerType === "mouse") self.showGraphTip(null);
+        });
         this.figure.addEventListener("keydown", function (event) {
             var target = event.target;
             if (target.closest && target.closest("select, input")) return;
@@ -1084,6 +1138,7 @@
     if (typeof module === "object" && module.exports) {
         module.exports = {
             expandSteps: expandSteps,
+            nearestPoint: nearestPoint,
             parseMoment: parseMoment,
             roundName: roundName,
             drawStop: drawStop,

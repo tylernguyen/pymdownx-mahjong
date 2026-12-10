@@ -140,6 +140,12 @@ class PaifuRound:
     def label(self) -> str:
         return _round_label(*self.key)
 
+    @property
+    def english(self) -> str:
+        """The round as permalinks and the graph name it (and mahjong.js's roundName): S2, or S2-1
+        with 1 honba."""
+        return f"{self.wind[0].upper()}{self.number}" + (f"-{self.honba}" if self.honba else "")
+
 
 def _round_label(wind: str, number: int, honba: int) -> str:
     """A round's wind and number in kanji, with any honba after a dash like the round option:
@@ -715,8 +721,7 @@ def _start_round(name: str | None, rounds: list[PaifuRound]) -> int:
 
 def _round_names(rnd: PaifuRound) -> str:
     """A round's label and English name, for error messages: 南二-1 (S2-1)."""
-    english = f"{rnd.wind[0].upper()}{rnd.number}" + (f"-{rnd.honba}" if rnd.honba else "")
-    return f"{rnd.label} ({english})"
+    return f"{rnd.label} ({rnd.english})"
 
 
 def _split_block(content: str) -> tuple[list[str], list[str]]:
@@ -974,8 +979,9 @@ def _format_delta(delta: int) -> str:
     return f"{delta:+,}"
 
 
-def _render_result(game: TenhouGame, result: PaifuResult) -> str:
-    """The result panel for a round's end: each win's points and yaku, and the score changes."""
+def _render_result(game: TenhouGame, result: PaifuResult, summary: str = "") -> str:
+    """The result panel for a round's end: each win's points and yaku, the score changes, and
+    after the game's last round, its ``summary``."""
     names = game.names
     parts = ['<div class="mahjong-paifu-result-body">']
     for win in result.wins:
@@ -1001,7 +1007,124 @@ def _render_result(game: TenhouGame, result: PaifuResult) -> str:
             f'<li>{html.escape(names[seat])} <span class="mahjong-paifu-delta{sign}">{_format_delta(delta)}</span></li>'
         )
     parts.append("</ul>")
+    parts.append(summary)
     parts.append("</div>")
+    return "".join(parts)
+
+
+_GRAPH_WIDTH: Final = 560
+_GRAPH_HEIGHT: Final = 220
+# Room for the score axis at the left, the players' names at the right, and the rounds below.
+_GRAPH_LEFT, _GRAPH_RIGHT, _GRAPH_TOP, _GRAPH_BOTTOM = 40, 132, 12, 26
+_GRAPH_LABEL_GAP: Final = 14  # the least space between two names at the right
+# Each seat's marker, so a line is known by its shape as well as its color: circle, square,
+# diamond, triangle.
+_MARKERS: Final = (
+    "M{x} {y}m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+    "M{x} {y}m-3.5-3.5h7v7h-7z",
+    "M{x} {y}m0-5l5 5l-5 5l-5-5z",
+    "M{x} {y}m0-5l4.5 8h-9z",
+)
+
+
+def _graph_ticks(low: int, high: int) -> tuple[int, int, int]:
+    """The score axis's bottom, top and step, on round thousands, with at most six lines."""
+    for step in (5000, 10000, 20000, 50000):
+        bottom, top = low // step * step, -(-high // step) * step
+        if (top - bottom) // step <= 5:
+            break
+    if top == bottom:
+        top += step
+    return bottom, top, step
+
+
+def _render_summary(game: TenhouGame, rounds: list[PaifuRound]) -> str:
+    """The game's end: each player's final score by rank, and a graph of the scores after each
+    round. Empty for a log of a single round."""
+    if len(rounds) < 2:
+        return ""
+    names = game.names
+    points = [tuple(view.score for view in rounds[0].steps[0].seats)]
+    points.extend(tuple(view.score for view in rnd.steps[-1].seats) for rnd in rounds)
+    labels = [rnd.english for rnd in rounds]  # under each round's end; the start has none
+    final = points[-1]
+    bottom, top, step = _graph_ticks(min(map(min, points)), max(map(max, points)))
+
+    width = _GRAPH_WIDTH - _GRAPH_LEFT - _GRAPH_RIGHT
+    height = _GRAPH_HEIGHT - _GRAPH_TOP - _GRAPH_BOTTOM
+    span = width / (len(points) - 1)
+
+    def x(index: int) -> float:
+        return round(_GRAPH_LEFT + index * span, 1)
+
+    def y(score: int) -> float:
+        return round(_GRAPH_TOP + (top - score) / (top - bottom) * height, 1)
+
+    ranking = sorted(range(PLAYERS), key=lambda seat: (-final[seat], seat))
+    parts = ['<div class="mahjong-paifu-summary">', '<ol class="mahjong-paifu-standings">']
+    parts.extend(
+        f'<li><svg class="mahjong-paifu-key mahjong-paifu-series-{seat}" viewBox="0 0 12 12" aria-hidden="true">'
+        f'<path d="{_MARKERS[seat].format(x=6, y=6)}"/></svg>'
+        f'{html.escape(names[seat])} <span class="mahjong-paifu-final">{final[seat]:,}</span></li>'
+        for seat in ranking
+    )
+    parts.append("</ol>")
+
+    # The graph, with a slot for mahjong.js's tooltip over it.
+    parts.append('<div class="mahjong-paifu-chart">')
+    parts.append(
+        f'<svg class="mahjong-paifu-graph" viewBox="0 0 {_GRAPH_WIDTH} {_GRAPH_HEIGHT}" role="img" '
+        'aria-label="Scores after each round">'
+    )
+    # Gridlines and the score axis.
+    parts.extend(
+        f'<line class="mahjong-paifu-grid" x1="{_GRAPH_LEFT}" x2="{x(len(points) - 1)}" y1="{y(score)}" '
+        f'y2="{y(score)}"/><text class="mahjong-paifu-axis" x="{_GRAPH_LEFT - 6}" y="{y(score)}" '
+        f'text-anchor="end" dominant-baseline="middle">{score // 1000}k</text>'
+        for score in range(bottom, top + 1, step)
+    )
+    # The rounds below, thinned out when they'd crowd each other.
+    every = -(-len(points) * 30 // width)
+    last = len(points) - 1
+    for index, label in enumerate(labels, 1):
+        if index == last or ((index - 1) % every == 0 and last - index >= every):
+            parts.append(
+                f'<text class="mahjong-paifu-axis" x="{x(index)}" y="{_GRAPH_HEIGHT - 8}" '
+                f'text-anchor="middle">{label}</text>'
+            )
+    # A line for each player, then their markers above every line. mahjong.js shows the score of the
+    # point nearest the pointer, or a tap (the line and axis tell whose and when).
+    for seat in range(PLAYERS):
+        path = " ".join(f"{x(index)},{y(scores[seat])}" for index, scores in enumerate(points))
+        parts.append(f'<polyline class="mahjong-paifu-line mahjong-paifu-series-{seat}" points="{path}"/>')
+    for seat in range(PLAYERS):
+        parts.append(f'<g class="mahjong-paifu-series-{seat}">')
+        for index, scores in enumerate(points):
+            px, py = x(index), y(scores[seat])
+            parts.append(
+                f'<path class="mahjong-paifu-marker" data-x="{px}" data-y="{py}" '
+                f'data-score="{scores[seat]:,}" d="{_MARKERS[seat].format(x=px, y=py)}"/>'
+            )
+        parts.append("</g>")
+    # The names at the lines' ends, spread apart where the lines finish close together, with a
+    # leader back to each line.
+    spots: list[float] = []
+    for seat in ranking:
+        spot = y(final[seat])
+        if spots and spot - spots[-1] < _GRAPH_LABEL_GAP:
+            spot = spots[-1] + _GRAPH_LABEL_GAP
+        spots.append(spot)
+    overflow = spots[-1] - (_GRAPH_HEIGHT - _GRAPH_BOTTOM)
+    if overflow > 0:
+        spots = [spot - overflow for spot in spots]
+    end = x(len(points) - 1)
+    for seat, spot in zip(ranking, spots, strict=True):
+        parts.append(
+            f'<path class="mahjong-paifu-leader" d="M{end + 6} {y(final[seat])}L{end + 14} {spot}h4"/>'
+            f'<text class="mahjong-paifu-name" x="{end + 22}" y="{spot}" dominant-baseline="middle">'
+            f"{html.escape(names[seat])}</text>"
+        )
+    parts.append('</svg><div class="mahjong-paifu-tip" hidden></div></div></div>')
     return "".join(parts)
 
 
@@ -1071,6 +1194,7 @@ def render_paifu(
     sprite = sprite or TileSprite()
     _register_symbols(renderer, rounds, sprite)
 
+    summary = _render_summary(game, rounds)
     data = {
         "theme": renderer.theme,
         "kan": renderer.closed_kan_style,
@@ -1089,7 +1213,13 @@ def render_paifu(
                 "d": rnd.dealer,
                 "s": _step_changes(
                     [
-                        _serialize_step(rnd, step, _render_result(game, step.result) if step.result else "")
+                        _serialize_step(
+                            rnd,
+                            step,
+                            _render_result(game, step.result, summary if step is rounds[-1].steps[-1] else "")
+                            if step.result
+                            else "",
+                        )
                         for step in rnd.steps
                     ]
                 ),

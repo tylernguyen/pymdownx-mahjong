@@ -17,6 +17,14 @@
     --mahjong-paifu-riichi: #f59e0b;
     --mahjong-paifu-ryuukyoku: #6b7280;
     --mahjong-paifu-turn: #9ca3af;
+    /* The score graph's surface, grid and a color for each seat (checked for color blindness as
+       neighbouring lines; the markers' shapes tell them apart too). */
+    --mahjong-paifu-graph-bg: #fff;
+    --mahjong-paifu-graph-grid: #e5e5e5;
+    --mahjong-paifu-series-0: #257de0;
+    --mahjong-paifu-series-1: #f47230;
+    --mahjong-paifu-series-2: #00b894;
+    --mahjong-paifu-series-3: #f2a600;
     --mahjong-paifu-win: #15803d;
     --mahjong-seat-bg: #d9d9d9;
     --mahjong-table-center-bg: rgba(0, 0, 0, 0.18);
@@ -46,6 +54,12 @@
     --mahjong-paifu-riichi: #fbbf24;
     --mahjong-paifu-ryuukyoku: #9ca3af;
     --mahjong-paifu-turn: #6b7280;
+    --mahjong-paifu-graph-bg: #191919;
+    --mahjong-paifu-graph-grid: #333;
+    --mahjong-paifu-series-0: #338ced;
+    --mahjong-paifu-series-1: #e76624;
+    --mahjong-paifu-series-2: #00a888;
+    --mahjong-paifu-series-3: #d28e05;
     --mahjong-paifu-win: #4ade80;
     --mahjong-seat-bg: #4a4a4a;
     --mahjong-table-center-bg: rgba(255, 255, 255, 0.08);
@@ -1780,6 +1794,122 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 .mahjong-paifu-delta {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+/* The game's end, after its last round: the final scores by rank, keyed to the graph below. */
+.md-typeset .mahjong-paifu-standings,
+.mahjong-paifu-standings {
+    margin: 0.75em 0 0.5em;
+    padding: 0;
+    list-style: none;
+    counter-reset: mahjong-rank;
+}
+
+.md-typeset .mahjong-paifu-standings li,
+.mahjong-paifu-standings li {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    counter-increment: mahjong-rank;
+}
+
+.mahjong-paifu-standings li::before {
+    content: counter(mahjong-rank);
+    min-width: 1em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-final {
+    margin-left: auto;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-key {
+    width: 0.8em;
+    height: 0.8em;
+    fill: var(--mahjong-paifu-series);
+}
+
+.mahjong-paifu-graph {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--mahjong-paifu-graph-bg);
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+.mahjong-paifu-series-0 { --mahjong-paifu-series: var(--mahjong-paifu-series-0); }
+.mahjong-paifu-series-1 { --mahjong-paifu-series: var(--mahjong-paifu-series-1); }
+.mahjong-paifu-series-2 { --mahjong-paifu-series: var(--mahjong-paifu-series-2); }
+.mahjong-paifu-series-3 { --mahjong-paifu-series: var(--mahjong-paifu-series-3); }
+
+.mahjong-paifu-grid {
+    stroke: var(--mahjong-paifu-graph-grid);
+    stroke-width: 1;
+}
+
+.mahjong-paifu-axis,
+.mahjong-paifu-name {
+    fill: var(--mahjong-caption-color);
+}
+
+.mahjong-paifu-axis {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+}
+
+.mahjong-paifu-line {
+    fill: none;
+    stroke: var(--mahjong-paifu-series);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+/* A ring of the surface around each marker keeps it clear where lines cross. */
+.mahjong-paifu-marker {
+    fill: var(--mahjong-paifu-series);
+    stroke: var(--mahjong-paifu-graph-bg);
+    stroke-width: 2;
+    paint-order: stroke;
+}
+
+.mahjong-paifu-leader {
+    fill: none;
+    stroke: var(--mahjong-caption-color);
+    stroke-width: 1;
+    opacity: 0.4;
+}
+
+.mahjong-paifu-chart {
+    position: relative;
+}
+
+.mahjong-paifu-graph .mahjong-paifu-marker {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.mahjong-paifu-graph .mahjong-paifu-marker.is-active {
+    transform: scale(1.5);
+}
+
+/* The score of the point under the pointer (or tapped), set by mahjong.js above it. */
+.mahjong-paifu-tip {
+    position: absolute;
+    padding: 0.15em 0.5em;
+    border-radius: 3px;
+    font-size: 0.9em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--mahjong-paifu-graph-bg);
+    background: var(--mahjong-caption-color);
+    transform: translate(-50%, calc(-100% - 8px));
+    pointer-events: none;
 }
 
 /* The latest discard, which the next player may call or win on. */

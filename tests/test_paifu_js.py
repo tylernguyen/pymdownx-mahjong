@@ -268,6 +268,23 @@ def test_round_names():
     ]
 
     assert _node("input.map(viewer.roundName)", rounds) == ["E1", "E2-1"]
+    # The graph and error messages name them the same way.
+    replayed = replay_game(parse_paifu_link(link_for(make_log([KAN_ROUND, DRAW_ROUND]))))
+    assert [rnd.english for rnd in replayed] == ["E1", "E2-1"]
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "expected"),
+    [
+        (12, 10, 1),  # nearest the second point
+        (0, 0, 2),  # on two points: the one drawn later, on top
+        (100, 100, -1),  # too far from any
+    ],
+)
+def test_nearest_graph_point(x, y, expected):
+    points = [{"x": 0, "y": 0}, {"x": 10, "y": 10}, {"x": 0, "y": 0}]
+
+    assert _node(f"viewer.nearestPoint(input, {x}, {y}, 16)", points) == expected
 
 
 def test_ura_dora_boards_match():

@@ -533,6 +533,44 @@ class TestRender:
         assert '<span class="mahjong-paifu-delta mahjong-score-delta-positive">+12,000</span>' in panel
         assert '<span class="mahjong-paifu-delta">±0</span>' in panel
 
+    def test_summary_after_the_last_round(self):
+        log = make_log([KAN_ROUND, DRAW_ROUND], names=("A", "B", "<b>C</b>", "D"))
+        rounds = paifu_data(render_paifu(f"paifu: {link_for(log)}", MahjongRenderer()))["rounds"]
+        last = rounds[-1]["s"][-1]["x"]
+
+        # Only the game's last result shows it.
+        assert "mahjong-paifu-summary" not in rounds[0]["s"][-1]["x"]
+        assert last.count('class="mahjong-paifu-summary"') == 1
+        assert 'role="img" aria-label="Scores after each round"' in last
+        # One line for each player, with a point at the start and after each round.
+        assert last.count('class="mahjong-paifu-line ') == 4
+        # Each point carries just its score, for mahjong.js's tooltip.
+        assert re.findall(r'data-score="([^"]*)"', last)[::3] == ["25,000"] * 4  # everyone's start
+        assert last.count("data-score=") == 4 * 3
+        assert '<div class="mahjong-paifu-tip" hidden></div>' in last
+        # The rounds name the axis; the start goes unlabelled.
+        assert re.findall(r'class="mahjong-paifu-axis" x="[\d.]+" y="[\d.]+" text-anchor="middle">([^<]*)<', last) == [
+            "E1",
+            "E2-1",
+        ]
+        assert "<b>C</b>" not in last
+        assert "&lt;b&gt;C&lt;/b&gt;" in last
+
+    def test_standings_by_final_score(self):
+        html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND, DRAW_ROUND]))}", MahjongRenderer())
+        data = paifu_data(html)
+        last = data["rounds"][-1]["s"][-1]
+        standings = re.findall(r'</svg>([^<]+) <span class="mahjong-paifu-final">([\d,-]+)</span>', last["x"])
+        finals = [int(score.replace(",", "")) for _, score in standings]
+
+        assert finals == sorted(finals, reverse=True)
+        assert len(standings) == 4
+
+    def test_no_summary_for_a_single_round(self):
+        html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer())
+
+        assert "mahjong-paifu-summary" not in html
+
     def test_ron_marks_the_winner_and_deal_in(self):
         rounds = paifu_data(render_paifu(f"paifu: {link_for(make_log([KAN_ROUND, DRAW_ROUND]))}", MahjongRenderer()))[
             "rounds"
