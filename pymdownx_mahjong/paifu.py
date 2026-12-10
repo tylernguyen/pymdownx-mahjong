@@ -46,7 +46,7 @@ from .tenhou import (
     tile_sort_key,
 )
 from .tiles import TILE_DATABASE
-from .utils import _MAX_REMAINING, _RIICHI_STICK_VALUE, _unquote
+from .utils import _MAX_REMAINING, _RIICHI_STICK_VALUE, _unquote, read_options
 
 # Block options a paifu block accepts.
 _OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "title", "names")
@@ -741,6 +741,13 @@ def _split_names(value: str) -> list[str] | None:
         position = match.end()
 
 
+def _check_key(key: str) -> str | None:
+    """The error for a key a paifu block doesn't take, or None."""
+    if key in _OPTION_KEYS:
+        return None
+    return f"Unknown paifu option '{key}' (expected one of: {', '.join(_OPTION_KEYS)})"
+
+
 def parse_paifu_block(content: str) -> PaifuOptions:
     """Parse a paifu block's options. ``paifu:`` takes several links as indented lines below it
     (or by repeating it); every other option is given once.
@@ -749,33 +756,10 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         ParseError: On an unknown, repeated or invalid option
     """
     option_lines, note_lines = _split_block(content)
-    options: dict[str, str] = {}
-    links: list[str] = []
-    key = ""
-    for raw_line in option_lines:
-        line = raw_line.strip()
-        if not line:
-            continue
-        if raw_line[0].isspace():
-            if key != "paifu":
-                raise ParseError(f"Only paifu: takes indented lines (one link each), got: {line}")
-            links.append(_unquote(line))
-            continue
-        key, colon, value = line.partition(":")
-        key = key.strip().lower()
-        if not colon:
-            raise ParseError(f"Expected 'key: value' in a paifu block, got: {line}")
-        if key not in _OPTION_KEYS:
-            raise ParseError(f"Unknown paifu option '{key}' (expected one of: {', '.join(_OPTION_KEYS)})")
-        if key == "paifu":
-            options[key] = ""
-            if value.strip():
-                links.append(_unquote(value.strip()))
-            continue
-        if key in options:
-            raise ParseError(f"Option '{key}' given more than once: {line}")
-        # names is a list, so its entries are unquoted one by one.
-        options[key] = value.strip() if key == "names" else _unquote(value.strip())
+    values = read_options(option_lines, _check_key, multiline=("paifu",), repeatable=("paifu",))
+    links = [_unquote(link) for link in values.pop("paifu", []) if link]
+    # names is a list, so its entries are unquoted one by one.
+    options = {key: value if key == "names" else _unquote(value) for key, (value,) in values.items()}
 
     pov: int | str | None = None
     if "pov" in options:

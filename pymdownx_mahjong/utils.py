@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Iterable
 from typing import Any, Final
 
 from .parser import (
@@ -36,6 +36,9 @@ _OPTION_KEYS: Final[tuple[str, ...]] = (
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
 _PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name")
 
+# The options whose value continues onto the lines indented deeper than their key.
+_DISCARD_KEYS: Final = ("discards", *(f"{seat}.discards" for seat in OPPONENT_SEATS))
+
 # Accepted seat values: full names and their initials, e.g. "east" or "E".
 _SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
 
@@ -60,6 +63,73 @@ def _hand_size(hand: Hand) -> int:
     return len(hand.closed_tiles) + 3 * len(hand.melds) + (1 if hand.draw_tile else 0)
 
 
+def read_options(
+    lines: Iterable[str],
+    check_key: Callable[[str], str | None],
+    *,
+    multiline: Collection[str] = (),
+    repeatable: Collection[str] = (),
+    bare: tuple[str, str] | None = None,
+) -> dict[str, list[str]]:
+    """Read a block's "key: value" lines into each key's values, stripped with their quotes kept.
+    A ``multiline`` key's value continues onto the lines indented deeper than it that aren't
+    options themselves, one value each, and a ``repeatable`` key's values add up.
+
+    ``check_key`` gives an unknown key's error (None for a known one). ``bare`` is the key a line
+    without one sets and its name in errors, e.g. ("hand", "Hand notation"); without it, such a
+    line, or an indented line outside a multiline key, is an error.
+
+    Raises:
+        ParseError: On an unknown or repeated key, or a line that isn't an option
+    """
+    values: dict[str, list[str]] = {}
+    open_key: str | None = None  # the multiline key indented lines would continue
+    open_indent = 0
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line:
+            continue
+        indent = len(raw_line) - len(raw_line.lstrip())
+        key, colon, value = line.partition(":")
+        key = key.strip().lower()
+        is_option = bool(colon) and check_key(key) is None
+        if open_key and indent > open_indent and not is_option:
+            values[open_key].append(line)
+            continue
+        open_key = None
+
+        if bare is None and not is_option and (indent or not colon):
+            if indent:
+                takes = ", ".join(f"{name}:" for name in multiline)
+                raise ParseError(f"Only {takes} takes indented lines, got: {line}")
+            raise ParseError(f"Expected 'key: value', got: {line}")
+        if not colon and bare:
+            key, value = bare[0], line
+        elif (error := check_key(key)) is not None:
+            raise ParseError(error)
+        if key in values and key not in repeatable:
+            name = bare[1] if bare and key == bare[0] else f"Option '{key}'"
+            raise ParseError(f"{name} given more than once: {line}")
+        values.setdefault(key, []).append(value.strip())
+        if key in multiline:
+            open_key, open_indent = key, indent
+    return values
+
+
+def _check_hand_key(key: str) -> str | None:
+    """The error for a key a hand block doesn't take, or None."""
+    if key == "hand" or key in _OPTION_KEYS:
+        return None
+    if "." not in key:
+        return f"Unknown option '{key}' (expected one of: {', '.join(('hand', *_OPTION_KEYS))})"
+    prefix, _, sub = key.partition(".")
+    if prefix not in OPPONENT_SEATS:
+        return f"Unknown player '{prefix}' in '{key}' (expected one of: {', '.join(OPPONENT_SEATS)})"
+    if sub not in _PLAYER_KEYS:
+        return f"Unknown option '{key}' (expected one of: {', '.join(_PLAYER_KEYS)})"
+    return None
+
+
 def parse_block_content(content: str) -> tuple[str, dict[str, Any]]:
     """Parse block content into notation and options.
 
@@ -69,58 +139,9 @@ def parse_block_content(content: str) -> tuple[str, dict[str, Any]]:
     Raises:
         ParseError: On an unknown option key, a repeated option or a second hand notation
     """
-    options: dict[str, Any] = {}
-    notation = ""
-    discards_key: str | None = None  # the discards option that indented lines would continue
-    discards_indent = 0
-
-    lines = content.split("\n")
-
-    for raw_line in lines:
-        line = raw_line.strip()
-        if not line:
-            continue
-
-        indent = len(raw_line) - len(raw_line.lstrip())
-        if discards_key and indent > discards_indent and ":" not in line:
-            options[discards_key] += f" {line}"
-            continue
-        discards_key = None
-
-        if ":" in line:
-            key, _, value = line.partition(":")
-            key = key.strip().lower()
-            value = _unquote(value.strip())
-
-            if key == "hand":
-                if notation:
-                    raise ParseError(f"Hand notation given more than once: {line}")
-                notation = value
-            elif key in options:
-                raise ParseError(f"Option '{key}' given more than once: {line}")
-            elif key in _OPTION_KEYS:
-                options[key] = value
-            elif "." in key:
-                prefix, _, sub = key.partition(".")
-                if prefix not in OPPONENT_SEATS:
-                    raise ParseError(
-                        f"Unknown player '{prefix}' in '{key}' (expected one of: {', '.join(OPPONENT_SEATS)})"
-                    )
-                if sub not in _PLAYER_KEYS:
-                    raise ParseError(f"Unknown option '{key}' (expected one of: {', '.join(_PLAYER_KEYS)})")
-                options[key] = value
-            else:
-                expected = ", ".join(("hand", *_OPTION_KEYS))
-                raise ParseError(f"Unknown option '{key}' (expected one of: {expected})")
-
-            if key.rpartition(".")[2] == "discards":
-                discards_key, discards_indent = key, indent
-        elif notation:
-            raise ParseError(f"Hand notation given more than once: {line}")
-        else:
-            notation = line
-
-    return notation, options
+    values = read_options(content.split("\n"), _check_hand_key, multiline=_DISCARD_KEYS, bare=("hand", "Hand notation"))
+    options = {key: " ".join([_unquote(first), *rest]) for key, (first, *rest) in values.items()}
+    return options.pop("hand", ""), options
 
 
 def _unquote(value: str) -> str:

@@ -281,6 +281,12 @@ class TestBlockOptions:
 
         assert (options.pov, options.open_hands, options.title) == ("渡辺太", False, "A game")
 
+    def test_indented_option_after_links(self):
+        # Indented lines continue paifu:, links with a colon too, but an indented option is an option.
+        options = parse_paifu_block("paifu: a\n  https://b\npaifu:\n  '{c}'\n  pov: 2")
+
+        assert (options.links, options.pov) == (("a", "https://b", "{c}"), 2)
+
     @pytest.mark.parametrize(
         ("content", "message"),
         [
