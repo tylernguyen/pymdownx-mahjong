@@ -382,7 +382,6 @@ class _Replay:
         """The event line and result for the round's end, applying its score changes."""
         rnd = self.round
         name = rnd.result[0]
-        start = rnd.scores
         if name == _AGARI:
             pairs = list(zip(rnd.result[1::2], rnd.result[2::2], strict=False))
             wins = []
@@ -404,16 +403,11 @@ class _Replay:
                 )
                 if who != from_seat and self.last_tile is not None and self.seats[who].draw is None:
                     self.seats[who].draw = self.last_tile
-            # The log's deltas count from the round's start, except that a winner's leaves out the
-            # riichi stick they put down this round (it comes back among the sticks they win).
-            winners = {win.who for win in wins}
-            for index, (seat, base, delta) in enumerate(zip(self.seats, start, deltas, strict=True)):
-                stake = _RIICHI_STICK_VALUE if index in winners and index in self.paid_riichi else 0
-                seat.score = base + delta - stake
+            changes = self.score_round(deltas, {win.who for win in wins})
             self.riichi = 0
             result = PaifuResult(
                 name=name,
-                deltas=tuple(deltas),
+                deltas=changes,
                 wins=tuple(wins),
                 ura=tuple(tile_notation(code) for code in rnd.ura),
             )
@@ -429,14 +423,30 @@ class _Replay:
         # down; three rons on it (an abortive triple ron) don't.
         if name not in _TRIPLE_RON:
             self.pay_riichi()
-        deltas = [0] * PLAYERS
+        changes = (0,) * PLAYERS
         if len(rnd.result) > 1 and isinstance(rnd.result[1], list) and len(rnd.result[1]) == PLAYERS:
-            deltas = [int(delta) for delta in rnd.result[1]]
-            # Payments alone add up to zero, counted from the scores now; deltas that also
-            # count this round's riichi sticks are counted from the round's start.
-            for seat, base, delta in zip(self.seats, start, deltas, strict=True):
-                seat.score = (seat.score if sum(deltas) == 0 else base) + delta
-        return _DRAW_NAMES.get(name, f"Draw ({name})"), PaifuResult(name=name, deltas=tuple(deltas))
+            changes = self.score_round([int(delta) for delta in rnd.result[1]], set())
+        return _DRAW_NAMES.get(name, f"Draw ({name})"), PaifuResult(name=name, deltas=changes)
+
+    def score_round(self, deltas: list[int], winners: set[int]) -> tuple[int, ...]:
+        """Apply the log's score changes, and return each player's change over the round.
+
+        Logs count the riichi sticks put down this round in one of two ways. Tenhou's (and
+        tensoul's) leave them out: the changes are the payments, with every stick on the table
+        going to the winner, so they add up to those sticks on a win and to zero on a draw. Others
+        fold each stick into its player's change, except a winner's (their change still counts
+        every stick they win). Either way a winner's own stick comes off their change, and where
+        the log leaves the sticks out, everyone else's does too.
+        """
+        sticks = (self.round.riichi_sticks + len(self.paid_riichi)) * _RIICHI_STICK_VALUE
+        folded = sum(deltas) != (sticks if winners else 0)
+        changes = []
+        for index, (seat, base, delta) in enumerate(zip(self.seats, self.round.scores, deltas, strict=True)):
+            if index in self.paid_riichi and (index in winners or not folded):
+                delta -= _RIICHI_STICK_VALUE
+            seat.score = base + delta
+            changes.append(delta)
+        return tuple(changes)
 
 
 # The round a per-round link's title line ends with, e.g. "第1試合/南2局0本場" (tenhou writes the

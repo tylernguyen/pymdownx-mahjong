@@ -274,7 +274,6 @@ class _Round:
         self.riichi = [False] * PLAYERS
         self.pons: dict[tuple[int, int], str] = {}  # (seat, tile kind): the pon's string, for a kakan
         self.result: list[Any] = []
-        self.paid = [0] * PLAYERS  # riichi sticks paid this round, by seat (zero or negative)
 
     def draw(self, seat: int, tile: int) -> None:
         self.takes[seat].append(_code(tile, self.red))
@@ -314,20 +313,14 @@ class _Round:
         sc = _ints(attributes.get("sc"))
         if not self.result:
             self.result = ["和了"]
-            self.paid = self._riichi_paid(sc)
             self.ura = [_code(tile, self.red) for tile in _ints(attributes.get("doraHaiUra"))]
         self.result += [[delta * 100 for delta in sc[1::2]], [who, from_who, pao, points, *yaku]]
-
-    def _riichi_paid(self, sc: list[int]) -> list[int]:
-        """What each seat paid in riichi sticks this round (zero or negative): the mjlog's scores
-        at the round's end, before its payments, against its start."""
-        return [score * 100 - start for score, start in zip(sc[::2], self.scores, strict=True)]
 
     def draw_game(self, attributes: dict[str, str]) -> None:
         kind = attributes.get("type")
         sc = _ints(attributes.get("sc"))
-        # Like the JSON log's, the deltas count from the round's start, riichi sticks and all.
-        deltas = [delta * 100 + paid for delta, paid in zip(sc[1::2], self._riichi_paid(sc), strict=True)]
+        # Like tenhou's JSON logs, the payments alone: the riichi sticks already went down.
+        deltas = [delta * 100 for delta in sc[1::2]]
         if kind and kind != "nm":
             self.result = [_DRAWS.get(kind, kind)]
             return
@@ -341,14 +334,6 @@ class _Round:
     def entry(self) -> list[Any]:
         if not self.result:
             raise ParseError(f"Invalid tenhou log: round {self.kyoku + 1} has no result")
-        if self.result[0] == "和了":
-            # Like the JSON log's, a win's deltas count from the round's start: the riichi sticks
-            # put down this round come off the other players (a winner's comes back to them).
-            winners = {detail[0] for detail in self.result[2::2]}
-            self.result[1] = [
-                delta + (0 if seat in winners else paid)
-                for seat, (delta, paid) in enumerate(zip(self.result[1], self.paid, strict=True))
-            ]
         players: list[Any] = []
         for seat in range(PLAYERS):
             players += [self.haipai[seat], self.takes[seat], self.discards[seat]]

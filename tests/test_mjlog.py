@@ -200,8 +200,9 @@ class TestConvert:
 
     def test_draws(self, data):
         assert data["log"][6][-1] == ["九種九牌"]
-        # Seat 0, tenpai, takes 3000 less the riichi stick they put down; like a JSON log's.
-        assert data["log"][9][-1] == ["流局", [2000, -1000, -1000, -1000]]
+        # Seat 0, tenpai, takes 3000; like tenhou's JSON logs, the payments leave out the riichi
+        # stick they put down.
+        assert data["log"][9][-1] == ["流局", [3000, -1000, -1000, -1000]]
 
     @pytest.mark.parametrize(
         ("tag", "result"),

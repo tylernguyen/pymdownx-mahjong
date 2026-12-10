@@ -701,6 +701,38 @@ class TestRoundEnds:
         assert end.riichi == 1 + 3
         assert [seat.score for seat in end.seats] == [19000, 30000, 25500, 21500]
 
+    # East 3, from [20000, 30000, 26500, 22500] and a stick on the table: seats 2, 3 and 0 put a
+    # riichi stick down, then seat 1's riichi tile ends the round. Logs give the changes either as
+    # payments alone (tenhou's) or with each stick folded into its player's change.
+    @pytest.mark.parametrize(
+        "deltas",
+        [
+            # Seat 0 rons seat 1 for 8000, and takes the 4 sticks on the table.
+            [12000, -8000, 0, 0],
+            [12000, -8000, -1000, -1000],
+        ],
+    )
+    def test_win_with_riichi_sticks(self, deltas):
+        end = _all_riichi(["和了", deltas, [0, 1, 0, "満貫8000点"]])
+
+        assert [seat.score for seat in end.seats] == [31000, 22000, 25500, 21500]
+        # The result shows each player's change over the round, their riichi stick included.
+        assert end.result.deltas == (11000, -8000, -1000, -1000)
+
+    @pytest.mark.parametrize(
+        "deltas",
+        [
+            # Seats 0 and 1 tenpai; every seat put a riichi stick down.
+            [1500, 1500, -1500, -1500],
+            [500, 500, -2500, -2500],
+        ],
+    )
+    def test_draw_with_riichi_sticks(self, deltas):
+        end = _all_riichi(["流局", deltas])
+
+        assert [seat.score for seat in end.seats] == [20500, 30500, 24000, 20000]
+        assert end.result.deltas == (500, 500, -2500, -2500)
+
     @pytest.mark.parametrize(
         "result",
         [["和了", [0, 0, 0, 0], [0]], ["流局", ["x", 0, 0, 0]]],
