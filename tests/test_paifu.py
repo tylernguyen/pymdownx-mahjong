@@ -197,7 +197,7 @@ class TestKanReplay:
 
         assert (rnd.wind, rnd.number, rnd.honba, rnd.dealer) == ("east", 2, 1, 1)
         assert rnd.label == "東二-1"
-        assert step.event == "Exhaustive draw"
+        assert step.event == "Ryuukyoku"
         assert step.riichi == 2
         assert [view.score for view in step.seats] == [18500, 31500, 26500, 21500]
 

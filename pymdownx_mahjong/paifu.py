@@ -54,9 +54,9 @@ _OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "title", "names")
 _AGARI: Final = "和了"
 # Results without a win: the English name shown, by the log's name.
 _DRAW_NAMES: Final[dict[str, str]] = {
-    "流局": "Exhaustive draw",
-    "全員聴牌": "Exhaustive draw: all tenpai",
-    "全員不聴": "Exhaustive draw: all noten",
+    "流局": "Ryuukyoku",
+    "全員聴牌": "Ryuukyoku: all tenpai",
+    "全員不聴": "Ryuukyoku: all noten",
     "流し満貫": "Nagashi mangan",
     "九種九牌": "Abortive draw: nine terminals",
     "四風連打": "Abortive draw: four winds",
