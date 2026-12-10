@@ -67,6 +67,77 @@ _DRAW_NAMES: Final[dict[str, str]] = {
     "四開槓": "Abortive draw: four kans",
 }
 
+_WIND_ROMAJI: Final = {"東": "Ton", "南": "Nan", "西": "Sha", "北": "Pei"}
+# Yaku in romaji, by the log's name; any other name is shown as the log writes it.
+_YAKU_ROMAJI: Final[dict[str, str]] = {
+    "門前清自摸和": "Menzen Tsumo",
+    "立直": "Riichi",
+    "一発": "Ippatsu",
+    "槍槓": "Chankan",
+    "嶺上開花": "Rinshan Kaihou",
+    "海底摸月": "Haitei Raoyue",
+    "河底撈魚": "Houtei Raoyui",
+    "平和": "Pinfu",
+    "断幺九": "Tanyao",
+    "一盃口": "Iipeikou",
+    # A seat or round wind is just the wind (a double wind is two rows of it).
+    **{f"{kind} {wind}": name for kind in ("自風", "場風", "役牌") for wind, name in _WIND_ROMAJI.items()},
+    **{f"ダブ{wind}": f"Double {name}" for wind, name in _WIND_ROMAJI.items()},
+    "役牌 白": "Haku",
+    "役牌 發": "Hatsu",
+    "役牌 中": "Chun",
+    "両立直": "Double Riichi",
+    "七対子": "Chiitoitsu",
+    "混全帯幺九": "Chanta",
+    "一気通貫": "Ittsu",
+    "三色同順": "Sanshoku Doujun",
+    "三色同刻": "Sanshoku Doukou",
+    "三槓子": "Sankantsu",
+    "対々和": "Toitoi",
+    "三暗刻": "Sanankou",
+    "小三元": "Shousangen",
+    "混老頭": "Honroutou",
+    "二盃口": "Ryanpeikou",
+    "純全帯幺九": "Junchan",
+    "混一色": "Honitsu",
+    "清一色": "Chinitsu",
+    "人和": "Renhou",
+    "天和": "Tenhou",
+    "地和": "Chiihou",
+    "大三元": "Daisangen",
+    "四暗刻": "Suuankou",
+    "四暗刻単騎": "Suuankou Tanki",
+    "字一色": "Tsuuiisou",
+    "緑一色": "Ryuuiisou",
+    "清老頭": "Chinroutou",
+    "九蓮宝燈": "Chuuren Poutou",
+    "純正九蓮宝燈": "Junsei Chuuren Poutou",
+    "国士無双": "Kokushi Musou",
+    "国士無双１３面": "Kokushi Musou Juusanmen",
+    "国士無双13面": "Kokushi Musou Juusanmen",
+    "大四喜": "Daisuushii",
+    "小四喜": "Shousuushii",
+    "四槓子": "Suukantsu",
+    "ドラ": "Dora",
+    "裏ドラ": "Uradora",
+    "赤ドラ": "Akadora",
+    "抜きドラ": "Nukidora",
+}
+_LIMIT_ROMAJI: Final[dict[str, str]] = {
+    "満貫": "Mangan",
+    "跳満": "Haneman",
+    "倍満": "Baiman",
+    "三倍満": "Sanbaiman",
+    "役満": "Yakuman",
+    "数え役満": "Kazoe Yakuman",
+}
+# A win's points as the log writes them: 40符2飜2600点 (a ron), 満貫2000-4000点 (a tsumo, paid by
+# each non-dealer, then the dealer), 跳満6000点∀ (a dealer's tsumo, paid by each).
+_POINTS: Final = re.compile(
+    r"(?:(?P<fu>\d+)符)?(?:(?P<han>\d+)飜)?(?P<limit>[^\d]*?)(?P<paid>\d+)(?:-(?P<dealer>\d+))?点(?P<all>∀)?"
+)
+_YAKU_ENTRY: Final = re.compile(r"(?P<name>.+?)\((?:(?P<han>\d+)飜|役満)\)")
+
 # An abortive triple ron, by the log's name.
 _TRIPLE_RON: Final = ("三家和了", "三家和")
 
@@ -984,17 +1055,7 @@ def _render_result(game: TenhouGame, result: PaifuResult, summary: str = "") -> 
     after the game's last round, its ``summary``."""
     names = game.names
     parts = ['<div class="mahjong-paifu-result-body">']
-    for win in result.wins:
-        how = "Tsumo" if win.who == win.from_seat else f"Ron from {html.escape(names[win.from_seat])}"
-        parts.append(
-            f'<p class="mahjong-paifu-win"><strong>{html.escape(names[win.who])}</strong> {how}'
-            + (f' <span lang="ja">{html.escape(win.points)}</span>' if win.points else "")
-            + "</p>"
-        )
-        if win.yaku:
-            parts.append('<ul class="mahjong-paifu-yaku">')
-            parts.extend(f'<li lang="ja">{html.escape(yaku)}</li>' for yaku in win.yaku)
-            parts.append("</ul>")
+    parts.extend(_render_win(win, names) for win in result.wins)
     if not result.wins:
         parts.append(
             f'<p class="mahjong-paifu-win"><strong>{html.escape(_DRAW_NAMES.get(result.name, "Draw"))}</strong> '
@@ -1008,6 +1069,91 @@ def _render_result(game: TenhouGame, result: PaifuResult, summary: str = "") -> 
         )
     parts.append("</ul>")
     parts.append(summary)
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def _hand_value(points: str, tsumo: bool) -> tuple[int, str, re.Match[str]] | None:
+    """A win's total (before honba and riichi sticks) and payments, from the points the log
+    writes, with the match for its fu, han and limit; None if they can't be read. A tsumo paid
+    in one amount is a dealer's, paid by each, whether or not the log marks it (with ∀)."""
+    match = _POINTS.fullmatch(points)
+    if not match:
+        return None
+    paid = int(match["paid"])
+    if match["dealer"]:
+        return 2 * paid + int(match["dealer"]), f"{paid:,} / {int(match['dealer']):,}", match
+    if match["all"] or tsumo:
+        return 3 * paid, f"{paid:,} all", match
+    return paid, "", match
+
+
+def _double_winds(yaku: tuple[str, ...]) -> list[str]:
+    """The yaku, with a seat wind and the round wind of the same wind as one double wind
+    (ダブ東(2飜), Double Ton)."""
+    entries = list(yaku)
+    for wind in _WIND_ROMAJI:
+        seat, round_wind = f"自風 {wind}(1飜)", f"場風 {wind}(1飜)"
+        if seat in entries and round_wind in entries:
+            entries[entries.index(seat)] = f"ダブ{wind}(2飜)"
+            entries.remove(round_wind)
+    return entries
+
+
+def _render_win(win: PaifuWin, names: tuple[str, ...]) -> str:
+    """A win's card: the winner, the hand's total with its limit, han, fu and payments; and beside
+    them its yaku in romaji with their han (the log's Japanese on hover)."""
+    how = "<em>Tsumo</em>" if win.who == win.from_seat else f"<em>Ron</em> {html.escape(names[win.from_seat])}"
+    yaku = [(_YAKU_ENTRY.fullmatch(entry), entry) for entry in _double_winds(win.yaku)]
+    # Each yaku's han; None for a yakuman or a name the pattern doesn't know.
+    han_by_yaku = [int(match["han"]) if match and match["han"] else None for match, _ in yaku]
+    total_han = sum(han for han in han_by_yaku if han is not None) if yaku and None not in han_by_yaku else None
+
+    parts = [
+        '<div class="mahjong-paifu-hand"><div class="mahjong-paifu-value">',
+        f'<p class="mahjong-paifu-win"><strong>{html.escape(names[win.who])}</strong> {how}</p>',
+    ]
+    value = _hand_value(win.points, win.who == win.from_seat)
+    if value:
+        total, payments, points = value
+        limit = points["limit"].strip()
+        badge = ""
+        if limit:
+            romaji = _LIMIT_ROMAJI.get(limit, limit)
+            # A colour for each limit (a kazoe yakuman's is yakuman's); the default for others.
+            kind = f" mahjong-paifu-limit-{romaji.split()[-1].lower()}" if limit in _LIMIT_ROMAJI else ""
+            badge = f' <span class="mahjong-paifu-limit{kind}">{html.escape(romaji)}</span>'
+        han = points["han"] or total_han
+        detail = " · ".join(
+            part
+            for part in (f"{han} han" if han else "", f"{points['fu']} fu" if points["fu"] else "", payments)
+            if part
+        )
+        parts.append(
+            f'<p class="mahjong-paifu-points" title="{html.escape(win.points)}">'
+            f'<span class="mahjong-paifu-total">{total:,}</span>{badge}</p>'
+        )
+        if detail:
+            parts.append(f'<p class="mahjong-paifu-detail">{detail}</p>')
+    elif win.points:
+        parts.append(f'<p class="mahjong-paifu-points" lang="ja">{html.escape(win.points)}</p>')
+    parts.append("</div>")
+
+    if yaku:
+        parts.append('<table class="mahjong-paifu-yaku" aria-label="Yaku"><tbody>')
+        for (match, entry), han in zip(yaku, han_by_yaku, strict=True):
+            name = match["name"] if match else entry
+            romaji = _YAKU_ROMAJI.get(name)
+            label = (
+                f'<td title="{html.escape(name)}">{html.escape(romaji)}</td>'
+                if romaji
+                else f'<td lang="ja">{html.escape(name)}</td>'
+            )
+            cell = "" if match is None else ("Yakuman" if han is None else str(han))
+            parts.append(f"<tr>{label}<td>{cell}</td></tr>")
+        if total_han is not None:
+            parts.append(f'<tr class="mahjong-paifu-yaku-total"><td>Total</td><td>{total_han}</td></tr>')
+        parts.append("</tbody></table>")
     parts.append("</div>")
     return "".join(parts)
 

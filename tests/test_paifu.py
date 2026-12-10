@@ -5,7 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from pymdownx_mahjong.paifu import build_board, is_paifu_block, parse_paifu_block, render_paifu, replay_game
+from pymdownx_mahjong.paifu import (
+    PaifuWin,
+    _render_win,
+    build_board,
+    is_paifu_block,
+    parse_paifu_block,
+    render_paifu,
+    replay_game,
+)
 from pymdownx_mahjong.parser import MahjongParser, ParseError
 from pymdownx_mahjong.renderer import MahjongRenderer
 from pymdownx_mahjong.sprite import TileSprite
@@ -527,11 +535,58 @@ class TestRender:
         html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite())
         panel = paifu_data(html)["rounds"][0]["s"][-1]["x"]
 
-        assert '<strong>A</strong> Ron from D <span lang="ja">満貫12000点</span>' in panel
-        assert '<li lang="ja">嶺上開花(1飜)</li>' in panel
+        assert "<strong>A</strong> <em>Ron</em> D</p>" in panel
+        assert '12,000</span> <span class="mahjong-paifu-limit mahjong-paifu-limit-mangan">Mangan</span>' in panel
+        assert '<p class="mahjong-paifu-detail">2 han</p>' in panel
+        assert '<tr><td title="嶺上開花">Rinshan Kaihou</td><td>1</td></tr>' in panel
+        assert '<tr class="mahjong-paifu-yaku-total"><td>Total</td><td>2</td></tr>' in panel
         assert "Ura dora" not in panel
         assert '<span class="mahjong-paifu-delta mahjong-score-delta-positive">+12,000</span>' in panel
         assert '<span class="mahjong-paifu-delta">±0</span>' in panel
+
+    @pytest.mark.parametrize(
+        ("points", "from_seat", "total", "detail"),
+        [
+            ("30符4飜7700点", 1, "7,700", "4 han · 30 fu"),
+            ("40符2飜700-1300点", 0, "2,700", "2 han · 40 fu · 700 / 1,300"),
+            ("跳満6000点∀", 0, "18,000", "2 han · 6,000 all"),
+            # A dealer's tsumo, as M-League's logs write it.
+            ("跳満6000点", 0, "18,000", "2 han · 6,000 all"),
+        ],
+    )
+    def test_hand_value(self, points, from_seat, total, detail):
+        html = _render_win(PaifuWin(0, from_seat, points, ("立直(1飜)", "ドラ(1飜)")), ("A", "B", "C", "D"))
+
+        assert f'<span class="mahjong-paifu-total">{total}</span>' in html
+        assert f'<p class="mahjong-paifu-detail">{detail}</p>' in html
+        assert f'title="{points}"' in html
+        how = "<em>Tsumo</em>" if from_seat == 0 else "<em>Ron</em> B"
+        assert f"<strong>A</strong> {how}</p>" in html
+
+    def test_yakuman_and_unknown_names(self):
+        html = _render_win(PaifuWin(0, 1, "役満32000点", ("国士無双(役満)", "謎役")), ("A", "B", "C", "D"))
+
+        assert '<span class="mahjong-paifu-limit mahjong-paifu-limit-yakuman">Yakuman</span>' in html
+        assert '<tr><td title="国士無双">Kokushi Musou</td><td>Yakuman</td></tr>' in html
+        # Shown as the log writes it, with no han or total to add up.
+        assert '<tr><td lang="ja">謎役</td><td></td></tr>' in html
+        assert "mahjong-paifu-yaku-total" not in html
+
+    def test_double_wind(self):
+        yaku = ("立直(1飜)", "場風 東(1飜)", "自風 東(1飜)", "自風 南(1飜)")
+        html = _render_win(PaifuWin(0, 0, "40符4飜2600点∀", yaku), ("A", "B", "C", "D"))
+
+        # East as both winds is one row; a lone seat wind stays as it is.
+        assert '<tr><td title="ダブ東">Double Ton</td><td>2</td></tr>' in html
+        assert '<tr><td title="自風 南">Nan</td><td>1</td></tr>' in html
+        assert "場風 東" not in html
+        assert '<tr class="mahjong-paifu-yaku-total"><td>Total</td><td>4</td></tr>' in html
+
+    def test_unreadable_points_shown_as_written(self):
+        html = _render_win(PaifuWin(0, 1, "<b>?</b>", ()), ("A", "B", "C", "D"))
+
+        assert '<p class="mahjong-paifu-points" lang="ja">&lt;b&gt;?&lt;/b&gt;</p>' in html
+        assert "mahjong-paifu-yaku" not in html
 
     def test_summary_after_the_last_round(self):
         log = make_log([KAN_ROUND, DRAW_ROUND], names=("A", "B", "<b>C</b>", "D"))
@@ -620,7 +675,7 @@ class TestRender:
         # Step events (the timeline's tooltips) and the result panel use them too.
         steps = data["rounds"][0]["s"]
         assert steps[1]["e"] == "Futoshi Watanabe draws Ton"
-        assert "<strong>Futoshi Watanabe</strong> Tsumo" in steps[-1]["x"]
+        assert "<strong>Futoshi Watanabe</strong> <em>Tsumo</em>" in steps[-1]["x"]
 
     def test_names_option_keeps_blank_seats(self):
         html = render_paifu(f"paifu: {EXAMPLE_LINK}\nnames: , Futoshi Watanabe, ,", MahjongRenderer())
