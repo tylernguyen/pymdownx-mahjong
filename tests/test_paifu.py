@@ -7,7 +7,6 @@ import pytest
 
 from pymdownx_mahjong.paifu import (
     PaifuWin,
-    _render_win,
     build_board,
     is_paifu_block,
     parse_paifu_block,
@@ -16,6 +15,7 @@ from pymdownx_mahjong.paifu import (
 )
 from pymdownx_mahjong.parser import MahjongParser, ParseError
 from pymdownx_mahjong.renderer import MahjongRenderer
+from pymdownx_mahjong.results import _render_win
 from pymdownx_mahjong.sprite import TileSprite
 from pymdownx_mahjong.tenhou import parse_paifu_link
 from pymdownx_mahjong.utils import parse_hand_block
