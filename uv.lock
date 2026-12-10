@@ -324,6 +324,15 @@ wheels = [
 ]
 
 [[package]]
+name = "mahjong"
+version = "2.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/bc/2a41aac3ba8250c26e60df9406c1e05ae5e8902ca4b8acb35dee6aae619f/mahjong-2.3.0.tar.gz", hash = "sha256:1c214eafc0ad97226c542b59a346723c4e15eb0f194b6dc9439fbc6b55b75c06", size = 54680, upload-time = "2026-11-22T11:13:12.366Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/81/64/9ff6adf0b91103184cee8b3ef0485758146d387815e3af1119d623866897/mahjong-2.3.0-py3-none-any.whl", hash = "sha256:536b93a3940a179c17494c5c5c9e388c4d52dbadd395ff7f6d941059f7f7742d", size = 88311, upload-time = "2026-11-22T11:13:11.15Z" },
+]
+
+[[package]]
 name = "markdown"
 version = "3.11.4"
 source = { registry = "https://pypi.org/simple" }
@@ -454,6 +463,7 @@ wheels = [
 name = "pymdownx-mahjong"
 source = { editable = "." }
 dependencies = [
+    { name = "mahjong" },
     { name = "markdown" },
     { name = "pymdown-extensions" },
 ]
@@ -468,6 +478,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "mahjong", specifier = ">=2.3" },
     { name = "markdown", specifier = ">=3.7" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.14" },
     { name = "pymdown-extensions", specifier = ">=10.0" },

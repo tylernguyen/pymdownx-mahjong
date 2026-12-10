@@ -33,6 +33,7 @@ classifiers = [
     "Topic :: Text Processing :: Markup :: Markdown",
 ]
 dependencies = [
+    "mahjong>=2.3",
     "markdown>=3.7",
     "pymdown-extensions>=10.0",
 ]

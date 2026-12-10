@@ -15,6 +15,7 @@
 - feat: paifu results mark the dealer (oya); score changes beside the yaku
 - perf: paifu step data delta-encoded; viewers lazy-init via `IntersectionObserver`
 - refactor: shared option parser for hand and paifu blocks; indented `key:` lines under `paifu:` parse as options
+- build: depends on `mahjong>=2.3`
 
 ### Fixed
 
