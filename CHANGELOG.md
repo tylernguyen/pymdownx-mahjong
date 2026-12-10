@@ -2,31 +2,42 @@
 
 ## [0.4.1] - Unreleased
 
+### Added
+
+- feat: paifu step permalinks (`#paifu-1/S2/34`) and copy-link button
+
+### Changed
+
+- feat: paifu draws labelled Ryuukyoku
+- perf: paifu step data delta-encoded; viewers lazy-init via `IntersectionObserver`
+- refactor: shared option parser for hand and paifu blocks; indented `key:` lines under `paifu:` parse as options
+
 ### Fixed
 
-- fix: paifu buttons no longer scroll the page up on mobile Safari.
+- fix: paifu buttons scrolling the page on mobile Safari
+- fix: paifu non-winner riichi sticks unpaid with tenhou/majsoul deltas
 
 ## [0.4.0] - 2026-12-09
 
 ### Added
 
-- feat: paifu plays back `#json=` link, depends on `mahjong.js`
-- feat: paifu support for tenhou log links (`?log=`).
-- feat: paifu takes several links, one per round, listed below `paifu:`.
-- feat: the paifu viewer can autoplay, at 0.5×–4× speed.
-- feat: paifu `names:` overrides the log's player names.
-- feat: paifu notes, written below a `---` line, with timeline marker
-- feat: paifu `round:` picks the round the viewer opens on (`E1` by default).
-- feat: `name:` (and `shimo.name:` etc.) shows a player's name under their score.
-- feat: a full table counts the tiles left in the wall by default; `remaining: disabled` turns it off.
+- feat: paifu viewer for tenhou `#json=` links; requires `mahjong.js`
+- feat: paifu tenhou log links (`?log=`), fetched and cached
+- feat: paifu multi-link games, one link per round under `paifu:`
+- feat: paifu autoplay, 0.5×–4×
+- feat: paifu `names:` overrides log player names
+- feat: paifu notes below `---`, with timeline markers
+- feat: paifu `round:` sets the opening round (default `E1`)
+- feat: `name:` / `<seat>.name:` shows player names under scores
+- feat: full tables show tiles remaining by default; `remaining: disabled` hides it
 
 ### Changed
 
-- honor tiles are labelled Ton, Nan, Sha, Pei, Haku, Hatsu and Chun.
+- feat: honor tiles labelled Ton, Nan, Sha, Pei, Haku, Hatsu, Chun
 
 ### Removed
 
-- `remaining: auto`, now the default on a full table.
+- `remaining: auto` (now default on full tables)
 
 ## [0.3.5] - 2026-11-05
 
