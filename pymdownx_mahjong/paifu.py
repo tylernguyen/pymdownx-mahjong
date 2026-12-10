@@ -274,6 +274,12 @@ class _Replay:
         self.last_tile: int | None = None
         self.pending_riichi: int | None = None
         self.paid_riichi: set[int] = set()  # who put a riichi stick down this round
+        # What the yaku of a win depend on, for logs that leave them out.
+        self.called = False  # whether anyone has called or declared a kan this round
+        self.double_riichi: set[int] = set()
+        self.ippatsu: set[int] = set()  # riichi players whose first go-around is unbroken
+        self.rinshan = False  # the turn player's tile came from the dead wall
+        self.kakan = False  # the latest tile was added to a pon (and may be robbed)
         self.take_index = [0] * PLAYERS
         self.discard_index = [0] * PLAYERS
         self.steps: list[PaifuStep] = []
@@ -345,6 +351,7 @@ class _Replay:
                 self.seats[turn].draw = take
                 self.remaining -= 1
                 source = ""
+                self.rinshan = rinshan
                 if rinshan:
                     self.revealed = min(self.revealed + 1, MAX_DORA_INDICATORS, max(len(self.round.dora), 1))
                     rinshan = False
@@ -407,8 +414,13 @@ class _Replay:
         seat.discards.append(f"{markers}{tile_notation(code)}")
         self.last = (turn, len(seat.discards) - 1)
         self.last_tile = code
+        self.rinshan = self.kakan = False
+        self.ippatsu.discard(turn)
         if riichi:
             self.pending_riichi = turn
+            self.ippatsu.add(turn)
+            if not self.called and len(seat.discards) == 1:
+                self.double_riichi.add(turn)
         name = _tile_name_of(code)
         if riichi:
             event = f"{self.name(turn)} declares riichi, discarding {name}"
@@ -433,6 +445,8 @@ class _Replay:
     def call(self, caller: int, call: Call) -> None:
         self.take_index[caller] += 1
         self.pay_riichi()
+        self.called = True
+        self.ippatsu.clear()
         discarder, index = self.last or (None, 0)
         if discarder is not None:
             pile = self.seats[discarder].discards
@@ -449,6 +463,9 @@ class _Replay:
 
     def kan(self, turn: int, call: Call) -> None:
         seat = self.seats[turn]
+        self.called = True
+        self.ippatsu.clear()
+        self.kakan = call.kind == "kakan"
         what = f"{self.where}: {self.name(turn)} declares a kan"
         seat.merge_draw()
         name = _tile_name_of(call.tile)
@@ -482,15 +499,9 @@ class _Replay:
                 if not all(isinstance(seat, int) and 0 <= seat < PLAYERS for seat in (who, from_seat)):
                     raise ParseError(f"{self.where}: invalid winner in {detail!r}")
                 deltas = [total + delta for total, delta in zip(deltas, pair_deltas, strict=True)]
-                wins.append(
-                    PaifuWin(
-                        who=who,
-                        from_seat=from_seat,
-                        points=str(detail[3]) if len(detail) > 3 else "",
-                        yaku=tuple(str(yaku) for yaku in detail[4:]),
-                        dealer=who == rnd.dealer,
-                    )
-                )
+                points = str(detail[3]) if len(detail) > 3 else ""
+                yaku = tuple(str(yaku) for yaku in detail[4:]) or self.count_yaku(who, from_seat, points)
+                wins.append(PaifuWin(who=who, from_seat=from_seat, points=points, yaku=yaku, dealer=who == rnd.dealer))
                 if who != from_seat and self.last_tile is not None and self.seats[who].draw is None:
                     self.seats[who].draw = self.last_tile
             changes = self.score_round(deltas, {win.who for win in wins})
@@ -517,6 +528,40 @@ class _Replay:
         if len(rnd.result) > 1 and isinstance(rnd.result[1], list) and len(rnd.result[1]) == PLAYERS:
             changes = self.score_round([int(delta) for delta in rnd.result[1]], set())
         return _DRAW_NAMES.get(name, f"Draw ({name})"), PaifuResult(name=name, deltas=changes)
+
+    def count_yaku(self, who: int, from_seat: int, points: str) -> tuple[str, ...]:
+        """A win's yaku, worked out from the table, for a log that leaves them out."""
+        # Here, as the mahjong library is only needed for such logs.
+        from .yaku import Win, count_yaku
+
+        tsumo = who == from_seat
+        value = _hand_value(points, tsumo)
+        seat = self.seats[who]
+        tile = seat.draw if tsumo else self.last_tile
+        if value is None or tile is None:
+            return ()
+        first_turn = tsumo and not self.called and not seat.discards
+        last_tile = not self.remaining and not self.rinshan
+        win = Win(
+            closed=list(seat.closed),
+            tile=tile,
+            calls=list(seat.calls),
+            dora=self.round.dora[: self.revealed],
+            ura=self.round.ura[: self.revealed] if who in self.paid_riichi else (),
+            seat_wind=(who - self.round.dealer) % PLAYERS,
+            round_wind=SEAT_WINDS.index(self.round.wind),
+            tsumo=tsumo,
+            riichi=who in self.paid_riichi,
+            double_riichi=who in self.double_riichi,
+            ippatsu=who in self.ippatsu,
+            rinshan=tsumo and self.rinshan,
+            chankan=not tsumo and self.kakan,
+            haitei=tsumo and last_tile,
+            houtei=not tsumo and last_tile,
+            tenhou=first_turn and who == self.round.dealer,
+            chiihou=first_turn and who != self.round.dealer,
+        )
+        return count_yaku(win, value[0])
 
     def score_round(self, deltas: list[int], winners: set[int]) -> tuple[int, ...]:
         """Apply the log's score changes, and return each player's change over the round.

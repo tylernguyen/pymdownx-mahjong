@@ -7,6 +7,7 @@
 - feat: paifu step permalinks (`#paifu-1/S2/34`) and copy-link button
 - feat: paifu score graph after the last round
 - feat: paifu hand value card: total, limit badge, han/fu, payments, romaji yaku
+- feat: paifu yaku worked out with `mahjong` when logs omit them (e.g. M-League)
 
 ### Changed
 
