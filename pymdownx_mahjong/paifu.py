@@ -9,6 +9,7 @@ read in paifu_block.py, and the result panel and game summary are rendered in re
 
 from __future__ import annotations
 
+import functools
 import html
 import json
 import re
@@ -111,23 +112,33 @@ def _token(tile: Tile) -> str:
     return markers + tile.notation
 
 
-def _serialize_step(rnd: PaifuRound, step: PaifuStep, result_html: str) -> dict[str, Any]:
-    seats = []
-    for seat in range(PLAYERS):
-        view = step.seats[seat]
-        hand = seat_hand(rnd, step, seat)
-        seats.append(
-            {
-                "h": list(view.closed),
-                "w": view.draw,
-                "m": [
-                    {"t": meld.meld_type.value, "f": meld.source.value, "s": [_token(tile) for tile in meld.tiles]}
-                    for meld in hand.melds
-                ],
-                "d": [_token(tile) for tile in hand.discards],
-                "p": view.score,
-            }
-        )
+@functools.lru_cache(maxsize=4096)
+def _meld_data(melds: tuple[str, ...]) -> list[dict[str, Any]]:
+    """A player's melds for the browser. Cached, as most steps leave a player's melds (and
+    discards) as they were, and parsing them is most of a viewer's build time."""
+    return [
+        {"t": meld.meld_type.value, "f": meld.source.value, "s": [_token(tile) for tile in meld.tiles]}
+        for meld in (_parser.parse(" ".join(melds)).melds if melds else [])
+    ]
+
+
+@functools.lru_cache(maxsize=4096)
+def _discard_data(discards: tuple[str, ...]) -> list[str]:
+    """A player's discards for the browser (cached, like their melds)."""
+    return [_token(tile) for tile in _parser.parse_discards(" ".join(discards))] if discards else []
+
+
+def _serialize_step(step: PaifuStep, result_html: str) -> dict[str, Any]:
+    seats = [
+        {
+            "h": list(view.closed),
+            "w": view.draw,
+            "m": _meld_data(view.melds),
+            "d": _discard_data(view.discards),
+            "p": view.score,
+        }
+        for view in step.seats
+    ]
     data: dict[str, Any] = {
         "e": step.event,
         "t": step.kind,
@@ -328,7 +339,6 @@ def render_paifu(
                 "s": _step_changes(
                     [
                         _serialize_step(
-                            rnd,
                             step,
                             _render_result(game, step.result, summary if step is rounds[-1].steps[-1] else "")
                             if step.result
