@@ -1770,7 +1770,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     list-style: none;
 }
 
-.md-typeset .mahjong-paifu-result-body li,
+/* As specific as Material's [dir] .md-typeset ul li, which indents list items. */
+.md-typeset .mahjong-paifu-result-body ul > li,
+.md-typeset .mahjong-paifu-result-body ol > li,
 .mahjong-paifu-result-body li {
     margin: 0;
 }

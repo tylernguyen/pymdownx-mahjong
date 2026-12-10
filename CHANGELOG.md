@@ -17,6 +17,7 @@
 
 - fix: paifu buttons scrolling the page on mobile Safari
 - fix: paifu non-winner riichi sticks unpaid with tenhou/majsoul deltas
+- fix: paifu result lists indented in Material
 
 ## [0.4.0] - 2026-12-09
 
