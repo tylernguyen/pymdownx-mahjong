@@ -67,6 +67,7 @@ def test_score_delta_swaps_in_on_hover():
         ".mahjong-paifu-lane {",
         ".mahjong-paifu-band {",
         ".mahjong-paifu-playhead {",
+        ".mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {",
         ".mahjong-paifu-legend,\n.md-typeset .mahjong-paifu-legend {",
         ".mahjong-paifu-legend-toggle {",
         ".mahjong-paifu-slider::-webkit-slider-thumb {",

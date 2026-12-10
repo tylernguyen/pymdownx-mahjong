@@ -1151,7 +1151,7 @@ def _timeline_legend(has_notes: bool) -> str:
 
 
 # The controls' icons, from Lucide (https://lucide.dev): ISC licensed, with chevron-left and
-# chevron-right from Feather (MIT). See assets/LICENSE-lucide. Each is the SVG's inner markup, drawn on
+# chevron-right from Feather (MIT). See assets/README.md. Each is the SVG's inner markup, drawn on
 # a 24x24 grid with 2px round strokes (mahjong.css sets the stroke).
 _LUCIDE: Final = {
     "skip-back": (
@@ -1181,6 +1181,11 @@ _LUCIDE: Final = {
         '2.49M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 '
         '1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"/>'
     ),
+    "link": (
+        '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 '
+        '0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>'
+    ),
+    "check": '<path d="M20 6 9 17l-5-5"/>',
 }
 
 
@@ -1216,10 +1221,14 @@ def _render_controls(rounds: list[PaifuRound], start: int, open_hands: bool, ste
     return [
         '<div class="mahjong-paifu-controls" hidden>',
         '<div class="mahjong-paifu-nav">',
-        # Play in the middle, centered on the figure. Before it: the round (at the left edge) and the
-        # backward steps; after it: the forward steps, speed, counter and hands toggle (at the right).
+        # Play in the middle, centered on the figure. Before it: the round and copy link (at the left
+        # edge) and the backward steps; after it: the forward steps, speed, counter and hands toggle (at the right).
         '<div class="mahjong-paifu-side mahjong-paifu-side-start">',
         f'<select class="mahjong-paifu-round" aria-label="Round" lang="ja">{round_options}</select>',
+        # Copies a link to the step shown; mahjong.js shows the check once it's copied.
+        '<button type="button" class="mahjong-paifu-button mahjong-paifu-link" data-paifu="link" '
+        'aria-label="Copy a link to this step" title="Copy a link to this step">'
+        f"{_icon('link')}{_icon('check')}</button>",
         button_html["first"],
         button_html["prev-draw"],
         button_html["prev"],

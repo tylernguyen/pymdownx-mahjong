@@ -1274,7 +1274,8 @@ symbol[id^="mj-marker-"] {
     justify-content: flex-end;
 }
 
-.mahjong-paifu-round {
+/* The round and copy link at the left edge. */
+.mahjong-paifu-link {
     margin-right: auto;
 }
 
@@ -1283,8 +1284,8 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Too narrow for equal columns (they need about 648px at this font size): the step buttons
-   get a row to themselves, Play still in the middle, and below them the round at the left, the
-   hands toggle at the right, and the speed and counter between. */
+   get a row to themselves, Play still in the middle, and below them the round and copy link at
+   the left, the hands toggle at the right, and the speed and counter between. */
 @container mahjong-paifu (max-width: 660px) {
     .mahjong-paifu-nav {
         display: flex;
@@ -1307,6 +1308,7 @@ symbol[id^="mj-marker-"] {
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
     .mahjong-paifu-hands,
+    .mahjong-paifu-link,
     .mahjong-paifu-counter {
         order: 1;
     }
@@ -1326,6 +1328,23 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-button {
     min-width: 2.4em;
     cursor: pointer;
+}
+
+/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed, counter and
+   toggles on the next. */
+@container mahjong-paifu (max-width: 360px) {
+    .mahjong-paifu-nav {
+        gap: 0.4em 0.2em;
+    }
+
+    .mahjong-paifu-button {
+        min-width: 2em;
+        padding: 0.3em 0.35em;
+    }
+
+    .mahjong-paifu-round {
+        padding: 0.3em 0.25em;
+    }
 }
 
 /* Wide enough for "0.5×", so the row doesn't shift as the speed changes. */
@@ -1349,7 +1368,9 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
 .mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
 .mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-eye-off,
-.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye {
+.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye,
+.mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
+.mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
     display: none;
 }
 

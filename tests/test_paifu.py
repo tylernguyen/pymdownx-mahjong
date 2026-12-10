@@ -410,7 +410,7 @@ class TestRender:
         assert '<input type="range" class="mahjong-paifu-slider" min="0" max="104" value="0"' in html
         actions = re.findall(r'data-paifu="([a-z-]+)"', html)
         assert actions == [
-            *("first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "hands"),
+            *("link", "first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "hands"),
             "legend",
         ]
         # Play in the middle: the round and backward steps before it, the rest after.
@@ -422,7 +422,7 @@ class TestRender:
             nav,
         ).groups()
         assert start.startswith('<select class="mahjong-paifu-round"')
-        assert re.findall(r'data-paifu="([a-z-]+)"', start) == ["first", "prev-draw", "prev"]
+        assert re.findall(r'data-paifu="([a-z-]+)"', start) == ["link", "first", "prev-draw", "prev"]
         assert re.findall(r'data-paifu="([a-z-]+)"', end) == ["next", "next-draw", "last", "speed", "hands"]
         assert (
             'data-paifu="speed" aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>'
@@ -433,6 +433,8 @@ class TestRender:
         ) in html
         # Each button's Lucide icon, in order; the toggles hold both of theirs.
         assert re.findall(r'class="mahjong-paifu-icon mahjong-paifu-icon-([a-z-]+)"', html) == [
+            "link",
+            "check",
             "skip-back",
             "rewind",
             "chevron-left",
@@ -444,6 +446,7 @@ class TestRender:
             "eye",
             "eye-off",
         ]
+        assert 'data-paifu="link" aria-label="Copy a link to this step"' in html
         assert "\ufe0e" not in html
         # The slider sits under the lanes mahjong.js fills in, with the legend below.
         assert (

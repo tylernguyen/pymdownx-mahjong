@@ -247,3 +247,23 @@ def test_note_stops():
     )
 
     assert stops == [[0, 4], [1, 0], [1, 3], None, [1, 3], [0, 4], None]
+
+
+def test_moment_links():
+    hashes = ["#paifu-2/S2-1/34", "#paifu-1/e1", "#paifu-3", "#paifu-1/X2/3", "#intro", ""]
+    assert _node("input.map(viewer.parseMoment)", hashes) == [
+        {"id": "paifu-2", "round": "S2-1", "step": 34},
+        {"id": "paifu-1", "round": "e1", "step": None},
+        {"id": "paifu-3", "round": None, "step": None},
+        None,
+        None,
+        None,
+    ]
+
+
+def test_round_names():
+    rounds = paifu_json(render_paifu(f"paifu: {link_for(make_log([KAN_ROUND, DRAW_ROUND]))}", MahjongRenderer()))[
+        "rounds"
+    ]
+
+    assert _node("input.map(viewer.roundName)", rounds) == ["E1", "E2-1"]

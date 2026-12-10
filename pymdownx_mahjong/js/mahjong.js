@@ -601,6 +601,21 @@
     var PLAY_HOLD = { result: 3 };
     var SPEEDS = [0.5, 1, 2, 4];
 
+    var ROUND_LETTERS = { east: "E", south: "S", west: "W", north: "N" };
+
+    /* A round as a link names it, like a note does in English: S2, or S2-1 with 1 honba. */
+    function roundName(round) {
+        return ROUND_LETTERS[round.w] + round.n + (round.h ? "-" + round.h : "");
+    }
+
+    /* The viewer and moment a link's hash points at: "#paifu-2/S2-1/34" is step 34 of South 2
+       (1 honba) in the page's second viewer; the round and step may be left out. null if the hash
+       isn't one. */
+    function parseMoment(hash) {
+        var match = /^#(paifu-\d+)(?:\/([ESWN]\d(?:-\d+)?)(?:\/(\d+))?)?$/i.exec(hash || "");
+        return match && { id: match[1], round: match[2] || null, step: match[3] ? Number(match[3]) : null };
+    }
+
     function Viewer(figure) {
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
@@ -623,6 +638,8 @@
         this.speedButton = figure.querySelector('[data-paifu="speed"]');
         this.backButtons = figure.querySelectorAll('[data-paifu="prev"], [data-paifu="prev-draw"]');
         this.forwardButtons = figure.querySelectorAll('[data-paifu="next"], [data-paifu="next-draw"]');
+        this.linkButton = figure.querySelector('[data-paifu="link"]');
+        this.copiedTimer = null;
         this.speed = 1;
         this.playing = false;
         this.timer = null;
@@ -724,6 +741,53 @@
         this.render();
     };
 
+    /* Go to a link's moment: its round (or the one shown), at its step (from 1, or the first). */
+    Viewer.prototype.show = function (moment) {
+        var round = this.round;
+        if (moment.round) {
+            var name = moment.round.toUpperCase();
+            this.data.rounds.forEach(function (candidate, index) {
+                if (roundName(candidate) === name) round = index;
+            });
+        }
+        this.pause();
+        this.go(round, moment.step ? moment.step - 1 : 0);
+    };
+
+    /* Put a link to the step shown in the address bar, and on the clipboard where the browser
+       allows it, showing a check for a moment. */
+    Viewer.prototype.copyLink = function () {
+        var self = this;
+        var hash = "#" + this.figure.id + "/" + roundName(this.data.rounds[this.round]) + "/" + (this.step + 1);
+        var url = location.href.split("#")[0] + hash;
+        // Replacing the address doesn't fire hashchange, so the page stays where it is.
+        history.replaceState(history.state, "", url);
+        function done(copied) {
+            var label = copied ? "Link copied" : "Link in the address bar";
+            self.linkButton.classList.add("is-copied");
+            self.linkButton.title = label;
+            self.linkButton.setAttribute("aria-label", label);
+            clearTimeout(self.copiedTimer);
+            self.copiedTimer = setTimeout(function () {
+                self.linkButton.classList.remove("is-copied");
+                self.linkButton.title = "Copy a link to this step";
+                self.linkButton.setAttribute("aria-label", "Copy a link to this step");
+            }, 1500);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(
+                function () {
+                    done(true);
+                },
+                function () {
+                    done(false);
+                }
+            );
+        } else {
+            done(false);
+        }
+    };
+
     Viewer.prototype.toggleLegend = function () {
         var legend = this.figure.querySelector(".mahjong-paifu-legend");
         legend.hidden = !legend.hidden;
@@ -770,6 +834,9 @@
             },
             legend: function () {
                 self.toggleLegend();
+            },
+            link: function () {
+                self.copyLink();
             },
         };
         this.figure.querySelectorAll("[data-paifu]").forEach(function (button) {
@@ -947,7 +1014,7 @@
     function start(figure) {
         figure.setAttribute("data-ready", "");
         try {
-            new Viewer(figure);
+            figure.mahjongViewer = new Viewer(figure);
         } catch (error) {
             console.error("pymdownx-mahjong: couldn't start the paifu viewer", error);
         }
@@ -971,15 +1038,35 @@
     function init() {
         // Instant navigation replaces the page: drop the last page's viewers that never started.
         if (observer) observer.disconnect();
-        document.querySelectorAll("figure.mahjong-paifu:not([data-ready])").forEach(function (figure) {
+        document.querySelectorAll("figure.mahjong-paifu").forEach(function (figure, index) {
+            // Links name a viewer by its place on the page.
+            if (!figure.id) figure.id = "paifu-" + (index + 1);
+            if (figure.hasAttribute("data-ready")) return;
             if (observer) observer.observe(figure);
             else start(figure);
         });
+        openMoment();
+    }
+
+    /* Show the moment the page's hash links to, starting its viewer if it hasn't yet. */
+    function openMoment() {
+        var moment = parseMoment(location.hash);
+        var figure = moment && document.getElementById(moment.id);
+        if (!figure || !figure.classList.contains("mahjong-paifu")) return;
+        if (!figure.hasAttribute("data-ready")) {
+            if (observer) observer.unobserve(figure);
+            start(figure);
+        }
+        if (!figure.mahjongViewer) return;
+        figure.mahjongViewer.show(moment);
+        figure.scrollIntoView({ block: "center" });
     }
 
     if (typeof module === "object" && module.exports) {
         module.exports = {
             expandSteps: expandSteps,
+            parseMoment: parseMoment,
+            roundName: roundName,
             drawStop: drawStop,
             noteStop: noteStop,
             timelineMarkup: timelineMarkup,
@@ -992,5 +1079,6 @@
         else init();
         // Zensical and Material for MkDocs swap pages in place with instant navigation.
         if (typeof window.document$ !== "undefined" && window.document$.subscribe) window.document$.subscribe(init);
+        window.addEventListener("hashchange", openMoment);
     }
 })();
