@@ -185,6 +185,7 @@ class PaifuWin:
     from_seat: int
     points: str  # as the log writes it, e.g. 跳満6000点∀
     yaku: tuple[str, ...]
+    dealer: bool = False  # whether the winner is the round's dealer (oya)
 
 
 @dataclass(frozen=True)
@@ -487,6 +488,7 @@ class _Replay:
                         from_seat=from_seat,
                         points=str(detail[3]) if len(detail) > 3 else "",
                         yaku=tuple(str(yaku) for yaku in detail[4:]),
+                        dealer=who == rnd.dealer,
                     )
                 )
                 if who != from_seat and self.last_tile is not None and self.seats[who].draw is None:
@@ -1054,20 +1056,25 @@ def _render_result(game: TenhouGame, result: PaifuResult, summary: str = "") -> 
     """The result panel for a round's end: each win's points and yaku, the score changes, and
     after the game's last round, its ``summary``."""
     names = game.names
+    changes = ['<ul class="mahjong-paifu-deltas">']
+    for seat, delta in enumerate(result.deltas):
+        sign = f" mahjong-score-delta-{'positive' if delta > 0 else 'negative'}" if delta else ""
+        changes.append(
+            f'<li>{html.escape(names[seat])} <span class="mahjong-paifu-delta{sign}">{_format_delta(delta)}</span></li>'
+        )
+    changes.append("</ul>")
     parts = ['<div class="mahjong-paifu-result-body">']
-    parts.extend(_render_win(win, names) for win in result.wins)
-    if not result.wins:
+    # The score changes sit under the (last) win's value, beside its yaku.
+    *others, last = result.wins or (None,)
+    parts.extend(_render_win(win, names) for win in others if win)
+    if last:
+        parts.append(_render_win(last, names, "".join(changes)))
+    else:
         parts.append(
             f'<p class="mahjong-paifu-win"><strong>{html.escape(_DRAW_NAMES.get(result.name, "Draw"))}</strong> '
             f'<span lang="ja">{html.escape(result.name)}</span></p>'
         )
-    parts.append('<ul class="mahjong-paifu-deltas">')
-    for seat, delta in enumerate(result.deltas):
-        sign = f" mahjong-score-delta-{'positive' if delta > 0 else 'negative'}" if delta else ""
-        parts.append(
-            f'<li>{html.escape(names[seat])} <span class="mahjong-paifu-delta{sign}">{_format_delta(delta)}</span></li>'
-        )
-    parts.append("</ul>")
+        parts.extend(changes)
     parts.append(summary)
     parts.append("</div>")
     return "".join(parts)
@@ -1100,10 +1107,12 @@ def _double_winds(yaku: tuple[str, ...]) -> list[str]:
     return entries
 
 
-def _render_win(win: PaifuWin, names: tuple[str, ...]) -> str:
-    """A win's card: the winner, the hand's total with its limit, han, fu and payments; and beside
-    them its yaku in romaji with their han (the log's Japanese on hover)."""
+def _render_win(win: PaifuWin, names: tuple[str, ...], changes: str = "") -> str:
+    """A win's card: the winner, the hand's total with its limit, han, fu and payments, and the
+    score ``changes`` under them; and beside them its yaku in romaji with their han (the log's
+    Japanese on hover)."""
     how = "<em>Tsumo</em>" if win.who == win.from_seat else f"<em>Ron</em> {html.escape(names[win.from_seat])}"
+    oya = " (oya)" if win.dealer else ""
     yaku = [(_YAKU_ENTRY.fullmatch(entry), entry) for entry in _double_winds(win.yaku)]
     # Each yaku's han; None for a yakuman or a name the pattern doesn't know.
     han_by_yaku = [int(match["han"]) if match and match["han"] else None for match, _ in yaku]
@@ -1111,7 +1120,7 @@ def _render_win(win: PaifuWin, names: tuple[str, ...]) -> str:
 
     parts = [
         '<div class="mahjong-paifu-hand"><div class="mahjong-paifu-value">',
-        f'<p class="mahjong-paifu-win"><strong>{html.escape(names[win.who])}</strong> {how}</p>',
+        f'<p class="mahjong-paifu-win"><strong>{html.escape(names[win.who])}</strong>{oya} {how}</p>',
     ]
     value = _hand_value(win.points, win.who == win.from_seat)
     if value:
@@ -1137,6 +1146,7 @@ def _render_win(win: PaifuWin, names: tuple[str, ...]) -> str:
             parts.append(f'<p class="mahjong-paifu-detail">{detail}</p>')
     elif win.points:
         parts.append(f'<p class="mahjong-paifu-points" lang="ja">{html.escape(win.points)}</p>')
+    parts.append(changes)
     parts.append("</div>")
 
     if yaku:

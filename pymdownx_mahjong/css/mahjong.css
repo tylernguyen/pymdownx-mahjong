@@ -1870,6 +1870,11 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     font-variant-numeric: tabular-nums;
 }
 
+.md-typeset .mahjong-paifu-hand .mahjong-paifu-deltas,
+.mahjong-paifu-hand .mahjong-paifu-deltas {
+    margin: 0.75em 0 0;
+}
+
 .md-typeset .mahjong-paifu-yaku,
 .mahjong-paifu-yaku {
     display: table;

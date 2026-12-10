@@ -535,7 +535,7 @@ class TestRender:
         html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite())
         panel = paifu_data(html)["rounds"][0]["s"][-1]["x"]
 
-        assert "<strong>A</strong> <em>Ron</em> D</p>" in panel
+        assert "<strong>A</strong> (oya) <em>Ron</em> D</p>" in panel
         assert '12,000</span> <span class="mahjong-paifu-limit mahjong-paifu-limit-mangan">Mangan</span>' in panel
         assert '<p class="mahjong-paifu-detail">2 han</p>' in panel
         assert '<tr><td title="嶺上開花">Rinshan Kaihou</td><td>1</td></tr>' in panel
@@ -543,6 +543,8 @@ class TestRender:
         assert "Ura dora" not in panel
         assert '<span class="mahjong-paifu-delta mahjong-score-delta-positive">+12,000</span>' in panel
         assert '<span class="mahjong-paifu-delta">±0</span>' in panel
+        # The score changes sit under the value, beside the yaku.
+        assert re.search(r'mahjong-paifu-detail">.*?</p><ul class="mahjong-paifu-deltas">.*?</ul></div><table', panel)
 
     @pytest.mark.parametrize(
         ("points", "from_seat", "total", "detail"),
@@ -561,7 +563,7 @@ class TestRender:
         assert f'<p class="mahjong-paifu-detail">{detail}</p>' in html
         assert f'title="{points}"' in html
         how = "<em>Tsumo</em>" if from_seat == 0 else "<em>Ron</em> B"
-        assert f"<strong>A</strong> {how}</p>" in html
+        assert f"<strong>A</strong> {how}</p>" in html  # not the dealer: no (oya)
 
     def test_yakuman_and_unknown_names(self):
         html = _render_win(PaifuWin(0, 1, "役満32000点", ("国士無双(役満)", "謎役")), ("A", "B", "C", "D"))
@@ -574,7 +576,7 @@ class TestRender:
 
     def test_double_wind(self):
         yaku = ("立直(1飜)", "場風 東(1飜)", "自風 東(1飜)", "自風 南(1飜)")
-        html = _render_win(PaifuWin(0, 0, "40符4飜2600点∀", yaku), ("A", "B", "C", "D"))
+        html = _render_win(PaifuWin(0, 0, "40符4飜2600点∀", yaku, dealer=True), ("A", "B", "C", "D"))
 
         # East as both winds is one row; a lone seat wind stays as it is.
         assert '<tr><td title="ダブ東">Double Ton</td><td>2</td></tr>' in html
@@ -675,7 +677,7 @@ class TestRender:
         # Step events (the timeline's tooltips) and the result panel use them too.
         steps = data["rounds"][0]["s"]
         assert steps[1]["e"] == "Futoshi Watanabe draws Ton"
-        assert "<strong>Futoshi Watanabe</strong> <em>Tsumo</em>" in steps[-1]["x"]
+        assert "<strong>Futoshi Watanabe</strong> (oya) <em>Tsumo</em>" in steps[-1]["x"]
 
     def test_names_option_keeps_blank_seats(self):
         html = render_paifu(f"paifu: {EXAMPLE_LINK}\nnames: , Futoshi Watanabe, ,", MahjongRenderer())
