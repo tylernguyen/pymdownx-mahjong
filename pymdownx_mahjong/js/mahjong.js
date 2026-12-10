@@ -476,6 +476,23 @@
         return step.t === "deal" || step.t === "result" || (step.t === "draw" && step.a === pov);
     }
 
+    /* Rebuild each round's steps in place: the page gives the first in full, then each with only
+       the keys that changed since the one before, and its seats likewise. */
+    function expandSteps(data) {
+        data.rounds.forEach(function (round) {
+            var before = { s: [{}, {}, {}, {}] };
+            round.s = round.s.map(function (change) {
+                var step = Object.assign({}, before, change);
+                step.s = before.s.map(function (seat, index) {
+                    return Object.assign({}, seat, change.s[index]);
+                });
+                before = step;
+                return step;
+            });
+        });
+        return data;
+    }
+
     /* The [round, step] of the next (by = 1) or previous (by = -1) step from a step that passes
        ``test(round, step)``, carrying on into the next or previous round; null if there's none. */
     function findStep(data, roundIndex, stepIndex, by, test) {
@@ -586,7 +603,7 @@
 
     function Viewer(figure) {
         this.figure = figure;
-        this.data = JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent);
+        this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
         this.board = new Board(this.data);
         this.round = this.data.round || 0; // the round option's, or East 1
         this.step = 0;
@@ -927,19 +944,42 @@
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };
 
+    function start(figure) {
+        figure.setAttribute("data-ready", "");
+        try {
+            new Viewer(figure);
+        } catch (error) {
+            console.error("pymdownx-mahjong: couldn't start the paifu viewer", error);
+        }
+    }
+
+    // A viewer starts as it nears the screen, so a page of games only sets up the ones read.
+    var observer =
+        typeof IntersectionObserver === "function"
+            ? new IntersectionObserver(
+                  function (entries) {
+                      entries.forEach(function (entry) {
+                          if (!entry.isIntersecting) return;
+                          observer.unobserve(entry.target);
+                          start(entry.target);
+                      });
+                  },
+                  { rootMargin: "100% 0px" }
+              )
+            : null;
+
     function init() {
+        // Instant navigation replaces the page: drop the last page's viewers that never started.
+        if (observer) observer.disconnect();
         document.querySelectorAll("figure.mahjong-paifu:not([data-ready])").forEach(function (figure) {
-            figure.setAttribute("data-ready", "");
-            try {
-                new Viewer(figure);
-            } catch (error) {
-                console.error("pymdownx-mahjong: couldn't start the paifu viewer", error);
-            }
+            if (observer) observer.observe(figure);
+            else start(figure);
         });
     }
 
     if (typeof module === "object" && module.exports) {
         module.exports = {
+            expandSteps: expandSteps,
             drawStop: drawStop,
             noteStop: noteStop,
             timelineMarkup: timelineMarkup,

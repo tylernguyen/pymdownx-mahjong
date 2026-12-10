@@ -18,9 +18,24 @@ def make_log(rounds, names=("A", "B", "C", "D"), title=("Test game",)):
     return {"title": list(title), "name": list(names), "rule": {"aka": 1}, "log": rounds}
 
 
-def paifu_data(html):
-    """The JSON a rendered viewer embeds for mahjong.js."""
+def paifu_json(html):
+    """The JSON a rendered viewer embeds for mahjong.js, as it is: each step after a round's first
+    has only what changed."""
     return json.loads(re.search(r'class="mahjong-paifu-data">(.*?)</script>', html).group(1))
+
+
+def paifu_data(html):
+    """The JSON a rendered viewer embeds for mahjong.js, with every step in full."""
+    data = paifu_json(html)
+    for rnd in data["rounds"]:
+        steps, before = [], {"s": [{}] * 4}
+        for change in rnd["s"]:
+            seats = [{**seat, **diff} for seat, diff in zip(before["s"], change["s"], strict=True)]
+            step = {**before, **change, "s": seats}
+            steps.append(step)
+            before = step
+        rnd["s"] = steps
+    return data
 
 
 def link_for(log):

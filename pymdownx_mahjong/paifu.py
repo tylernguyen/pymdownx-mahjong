@@ -584,16 +584,35 @@ def _serialize_step(rnd: PaifuRound, step: PaifuStep, result_html: str) -> dict[
         "o": list(step.dora),
         "r": step.remaining,
     }
-    if step.seat is not None:
-        data["a"] = step.seat
-    if step.last:
-        data["l"] = list(step.last)
+    # Always given, as later steps only carry what changes (see _step_changes).
+    data["a"] = step.seat
+    data["l"] = list(step.last) if step.last else None
     if step.result:
         data["x"] = result_html
         # For the timeline: who won, and who dealt in on a ron.
         data["wn"] = [win.who for win in step.result.wins]
         data["di"] = sorted({win.from_seat for win in step.result.wins if win.from_seat != win.who})
     return data
+
+
+def _step_changes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A round's steps as the first in full, then each with only the keys that changed since the
+    one before, and its seats likewise. mahjong.js puts them back together; most steps change one
+    player, so this saves most of the page's data."""
+    changes = []
+    before: dict[str, Any] = {"s": [{}] * PLAYERS}
+    for step in steps:
+        change = {key: value for key, value in step.items() if key != "s" and before.get(key, _UNSET) != value}
+        change["s"] = [
+            {key: value for key, value in seat.items() if seat_before.get(key, _UNSET) != value}
+            for seat, seat_before in zip(step["s"], before["s"], strict=True)
+        ]
+        changes.append(change)
+        before = step
+    return changes
+
+
+_UNSET: Final = object()
 
 
 @dataclass(frozen=True)
@@ -1047,12 +1066,14 @@ def render_paifu(
                 "n": rnd.number,
                 "h": rnd.honba,
                 "d": rnd.dealer,
-                "s": [
-                    _serialize_step(
-                        rnd, step, _render_result(renderer, game, step.result, sprite) if step.result else ""
-                    )
-                    for step in rnd.steps
-                ],
+                "s": _step_changes(
+                    [
+                        _serialize_step(
+                            rnd, step, _render_result(renderer, game, step.result, sprite) if step.result else ""
+                        )
+                        for step in rnd.steps
+                    ]
+                ),
                 # The author's notes' plain text (for the timeline's tooltips) by step index; their
                 # HTML is in the page, where the site can rewrite their links.
                 **({"c": {step: note[1] for step, note in round_notes.items()}} if round_notes else {}),

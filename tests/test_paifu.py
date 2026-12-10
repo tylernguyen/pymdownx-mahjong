@@ -21,6 +21,7 @@ from tests.paifu_logs import (
     link_for,
     make_log,
     paifu_data,
+    paifu_json,
 )
 
 DOCS = (Path(__file__).parent.parent / "docs" / "index.md").read_text()
@@ -482,7 +483,7 @@ class TestRender:
         assert [html.index(part) for part in order] == sorted(html.index(part) for part in order)
         assert "Mリーグ/2026レギュラーシーズン/10月1日 — 第1試合/南\uff12局0本場</div>" in html
 
-    def testpaifu_data(self):
+    def test_paifu_data(self):
         html = render_paifu(f"paifu: {EXAMPLE_LINK}\nopen: false", MahjongRenderer(theme="dark"))
         data = paifu_data(html)
 
@@ -504,10 +505,20 @@ class TestRender:
         assert before_win["s"][0]["d"][7:9] == ["rc6m", "rt4s"]
         assert "x" not in before_win
         assert (rnd["s"][0]["t"], rnd["s"][1]["t"], rnd["s"][-1]["t"]) == ("deal", "draw", "result")
-        assert ("a" not in rnd["s"][0], rnd["s"][1]["a"], "a" not in rnd["s"][-1]) == (True, 1, True)
+        assert (rnd["s"][0]["a"], rnd["s"][1]["a"], rnd["s"][-1]["a"]) == (None, 1, None)
         # The timeline marks the winner, and nobody dealt in on a tsumo.
         assert (rnd["s"][-1]["wn"], rnd["s"][-1]["di"]) == ([1], [])
         assert "跳満6000点" in rnd["s"][-1]["x"]
+
+    def test_steps_carry_only_changes(self):
+        steps = paifu_json(render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer()))["rounds"][0]["s"]
+
+        assert set(steps[0]) >= {"e", "t", "s", "k", "o", "r", "a", "l"}
+        assert all(set(seat) == {"h", "w", "m", "d", "p"} for seat in steps[0]["s"])
+        # Seat 1 draws: their draw changes, and the line, kind and wall; the riichi sticks, dora
+        # and the other players don't.
+        assert set(steps[1]) == {"e", "t", "s", "r", "a"}
+        assert steps[1]["s"] == [{}, {"w": "1z"}, {}, {}]
 
     def test_result_panel(self):
         html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite())
@@ -582,7 +593,7 @@ class TestRender:
 
         assert paifu_data(html)["pov"] == 1
 
-    def test_notes_in_thepaifu_data(self):
+    def test_notes_in_the_paifu_data(self):
         html = render_paifu(f"paifu: {EXAMPLE_LINK}\n---\n南二 1: Deal <b>\n105: The end", MahjongRenderer())
 
         # Without a Markdown instance, the text is escaped.
