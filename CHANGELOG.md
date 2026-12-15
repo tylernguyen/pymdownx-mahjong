@@ -8,6 +8,10 @@
 - refactor: `MahjongRenderer.from_config`, `utils.parse_bool`; constants moved to `parser`
 - refactor: `mahjong.css` dead `img` rules removed, tile palette declared once
 
+### Fixed
+
+- fix: score graph `<text>` sharing `.mahjong-paifu-name` with timeline buttons
+
 ## [0.4.1] - 2026-12-10
 
 ### Added

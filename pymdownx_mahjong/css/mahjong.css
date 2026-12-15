@@ -1953,8 +1953,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     stroke-width: 1;
 }
 
+/* The players' names at the lines' ends (not .mahjong-paifu-name, the timeline's buttons). */
 .mahjong-paifu-axis,
-.mahjong-paifu-name {
+.mahjong-paifu-graph-name {
     fill: var(--mahjong-caption-color);
 }
 

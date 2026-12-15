@@ -294,7 +294,7 @@ def _render_summary(game: TenhouGame, rounds: list[PaifuRound]) -> str:
     for seat, spot in zip(ranking, spots, strict=True):
         parts.append(
             f'<path class="mahjong-paifu-leader" d="M{end + 6} {y(final[seat])}L{end + 14} {spot}h4"/>'
-            f'<text class="mahjong-paifu-name" x="{end + 22}" y="{spot}" dominant-baseline="middle">'
+            f'<text class="mahjong-paifu-graph-name" x="{end + 22}" y="{spot}" dominant-baseline="middle">'
             f"{html.escape(names[seat])}</text>"
         )
     parts.append('</svg><div class="mahjong-paifu-tip" hidden></div></div></div>')
