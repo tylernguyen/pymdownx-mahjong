@@ -28,15 +28,11 @@
     --mahjong-paifu-win: #15803d;
     --mahjong-seat-bg: #d9d9d9;
     --mahjong-table-center-bg: rgba(0, 0, 0, 0.18);
-    --mahjong-tile-bg: #f5f0eb;
     --mahjong-tile-depth: 10px;
     --mahjong-tile-highlight: #e6194b;
     --mahjong-tile-last: #f59e0b;
-    --mahjong-tile-border: #cfcfcf;
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.35);
     --mahjong-tile-back: #e7b246;
-    --mahjong-tile-side: #d0ccc8;
-    --mahjong-wall-edge: #b4b0ac;
 }
 
 [data-md-color-scheme="slate"],
@@ -63,11 +59,7 @@
     --mahjong-paifu-win: #4ade80;
     --mahjong-seat-bg: #4a4a4a;
     --mahjong-table-center-bg: rgba(255, 255, 255, 0.08);
-    --mahjong-tile-bg: #262626;
-    --mahjong-tile-border: var(--mahjong-tile-side);
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.55);
-    --mahjong-tile-side: #2d2d2d;
-    --mahjong-wall-edge: #161616;
 }
 
 /* Theme-specific tile visibility for auto-switching */
@@ -91,15 +83,10 @@
     display: contents;
 }
 
-/* Dark tiles in light mode need dark background for contrast */
-.mahjong-theme-dark {
-    --mahjong-tile-bg: #262626;
-    --mahjong-tile-border: var(--mahjong-tile-side);
-    --mahjong-tile-side: #2d2d2d;
-    --mahjong-wall-edge: #161616;
-}
-
-/* Light tiles in dark mode need light background for contrast */
+/* Tile colors: light tiles follow the page's scheme, and a theme: light or theme: dark figure
+   keeps its own tiles' colors whatever the scheme, for contrast with their artwork. The dark
+   rule comes second, so it wins where a scheme selector matches the root element too. */
+:root,
 [data-md-color-scheme="slate"] .mahjong-theme-light,
 [data-theme="dark"] .mahjong-theme-light,
 .dark .mahjong-theme-light {
@@ -107,6 +94,16 @@
     --mahjong-tile-border: #cfcfcf;
     --mahjong-tile-side: #d0ccc8;
     --mahjong-wall-edge: #b4b0ac;
+}
+
+[data-md-color-scheme="slate"],
+[data-theme="dark"],
+.dark,
+.mahjong-theme-dark {
+    --mahjong-tile-bg: #262626;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #2d2d2d;
+    --mahjong-wall-edge: #161616;
 }
 
 /* NOTE Main container — centered by default (hands without melds shrink to their
@@ -221,15 +218,10 @@
     box-shadow: 0 4px 3px var(--mahjong-tile-shadow);
 }
 
-.mahjong-tile svg,
-.mahjong-tile img {
+.mahjong-tile svg {
     width: 100%;
     height: 100%;
     display: block;
-}
-
-.mahjong-tile img {
-    object-fit: contain;
 }
 
 /* Rotated tile (called from another player) */
@@ -242,7 +234,6 @@
     margin-left: calc(var(--mahjong-tile-gap) * 6);
     margin-right: calc(var(--mahjong-tile-gap) * 6);
     margin-bottom: 0;
-    position: relative;
     top: calc(
         (var(--mahjong-tile-height) - var(--mahjong-tile-width)) / 2 -
             var(--mahjong-tile-depth)
@@ -328,7 +319,9 @@
 /* Dora row - the dora indicators, centered at the top of the figure and scaled to 90%. */
 .mahjong-dora-row {
     display: flex;
+    align-items: center;
     justify-content: center;
+    gap: 1em;
     margin-bottom: 0.5em;
     zoom: 0.9;
 }
@@ -486,7 +479,12 @@
     border-radius: 2px;
 }
 
+/* Hovering a score swaps it for its change from the starting score. Both share one grid
+   cell, so the box fits the wider of the two and nothing shifts. */
 .mahjong-score {
+    display: inline-grid;
+    align-items: baseline;
+    justify-items: start; /* beside the wind marker, even if the page centers its text */
     font-size: 1.15em;
     font-weight: 600;
     line-height: 1;
@@ -500,14 +498,6 @@
 
 .mahjong-score-hundreds {
     font-size: 0.8em;
-}
-
-/* Hovering a score swaps it for its change from the starting score. Both share one grid
-   cell, so the box fits the wider of the two and nothing shifts. */
-.mahjong-score {
-    display: inline-grid;
-    align-items: baseline;
-    justify-items: start; /* beside the wind marker, even if the page centers its text */
 }
 
 .mahjong-score > * {
@@ -681,6 +671,7 @@ symbol[id^="mj-marker-"] {
 .md-typeset .mahjong-hand .mahjong-seat,
 .md-typeset .mahjong-hand .mahjong-stick-count,
 .md-typeset .mahjong-hand .mahjong-caption,
+.md-typeset .mahjong-hand .mahjong-round-info,
 .md-typeset figure.mahjong-hand figcaption {
     color: var(--mahjong-caption-color);
 }
@@ -688,11 +679,6 @@ symbol[id^="mj-marker-"] {
 /* Round and tiles remaining - styled like the score, on two lines (round above). On a
    single hand they sit left of the dora indicators in a compact grey panel at the right
    of the hand, like the table's center panel (the table puts them below the dora). */
-.mahjong-dora-row {
-    align-items: center;
-    gap: 1em;
-}
-
 .mahjong-hand > .mahjong-dora-row {
     width: fit-content;
     margin-left: auto;
@@ -748,10 +734,6 @@ symbol[id^="mj-marker-"] {
     line-height: 1;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    color: var(--mahjong-caption-color);
-}
-
-.md-typeset .mahjong-hand .mahjong-round-info {
     color: var(--mahjong-caption-color);
 }
 
@@ -2089,7 +2071,6 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 
     .mahjong-tile {
         --mahjong-tile-padding: 1px;
-        border-width: 1px;
     }
 
     /* Smaller tiles keep the desktop tile's proportions: 3px on a 36px tile. Inline tiles
@@ -2155,7 +2136,6 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 
     .mahjong-tile {
         --mahjong-tile-padding: 0.5px;
-        border-width: 1px;
     }
 
     .mahjong-stick-count {
@@ -2193,7 +2173,6 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 
     .mahjong-tile {
         --mahjong-tile-padding: 0px;
-        border-width: 1px;
     }
 
     .mahjong-dora-row {
@@ -2231,7 +2210,6 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 .mahjong-inline .mahjong-tile {
     display: inline-flex;
     vertical-align: text-bottom;
-    border-width: 1px;
     padding: 1px;
 }
 
