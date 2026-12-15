@@ -65,6 +65,22 @@ def test_example_matches(theme):
     _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme), steps_per_round=(0, 1, 41, 62, 63, 64, 103, 104))
 
 
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_auto_theme_draws_only_the_pages_scheme(scheme):
+    """Told the page's scheme, the viewer draws just that scheme's artwork: otherwise the same board."""
+    data = paifu_json(render_paifu(f"paifu: {EXAMPLE_LINK}", MahjongRenderer(theme="auto"), TileSprite()))
+    other = "dark" if scheme == "light" else "light"
+    for step in (0, 63, 104):
+        both, one = _node(
+            "[viewer.renderStep(input.data, 0, input.step, 1, true),"
+            " viewer.renderStep(input.data, 0, input.step, 1, true, input.scheme)]",
+            {"data": data, "step": step, "scheme": scheme},
+        )
+        assert f'xlink:href="#mj-{scheme}-' in one
+        assert f"mahjong-tile-{other}" not in one
+        assert one == re.sub(rf'<span class="mahjong-tile-{other}">.*?</span>', "", both)
+
+
 @pytest.mark.parametrize("closed_kan_style", ["outer", "inner"])
 def test_kans_and_draws_match(closed_kan_style):
     link = link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND]))

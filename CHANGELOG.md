@@ -5,6 +5,7 @@
 ### Changed
 
 - perf: paifu replay faster: cached `SeatView`s, `tile_notation` lookup table
+- perf: paifu viewer emits one scheme's `<use>` per tile in `auto` theme
 - feat: paifu slider `aria-valuetext`
 - refactor: `MahjongRenderer.from_config`, `utils.parse_bool`; constants moved to `parser`
 - refactor: `mahjong.css` dead `img` rules removed, tile palette declared once
