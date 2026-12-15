@@ -977,7 +977,8 @@ symbol[id^="mj-marker-"] {
 
 /* Face-down tiles: back color in the corner and atop the edge. The side players' face-down
    tiles stack like their discards, so, as in the dora wall, their edge starts with a 1px
-   seam (--mahjong-wall-seam) that shows between neighboring tiles. */
+   seam (--mahjong-wall-seam, by default a shade of the back color like the wall's) that shows
+   between neighboring tiles. */
 .mahjong-player-shimo .mahjong-tile.mahjong-tile-back {
     box-shadow: -3px 0 0 var(--mahjong-tile-back);
 }
@@ -985,7 +986,7 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-shimo .mahjong-tile.mahjong-tile-back::before {
     background: linear-gradient(
         to left,
-        var(--mahjong-wall-seam, #8a6a45) 1px,
+        var(--mahjong-wall-seam, color-mix(in srgb, var(--mahjong-tile-back), black 25%)) 1px,
         var(--mahjong-tile-back) 1px calc(var(--mahjong-tile-depth) * 0.6),
         var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6)
     );
@@ -1006,7 +1007,7 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-kami .mahjong-tile.mahjong-tile-back::before {
     background: linear-gradient(
         to right,
-        var(--mahjong-wall-seam, #8a6a45) 1px,
+        var(--mahjong-wall-seam, color-mix(in srgb, var(--mahjong-tile-back), black 25%)) 1px,
         var(--mahjong-tile-back) 1px calc(var(--mahjong-tile-depth) * 0.6),
         var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6)
     );
@@ -1028,7 +1029,7 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-shimo .mahjong-tile.mahjong-tile-back.mahjong-tile-rotated::before {
     background: linear-gradient(
         to bottom,
-        var(--mahjong-wall-seam, #8a6a45) 1px,
+        var(--mahjong-wall-seam, color-mix(in srgb, var(--mahjong-tile-back), black 25%)) 1px,
         var(--mahjong-tile-back) 1px calc(var(--mahjong-tile-depth) * 0.6),
         var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6)
     );
@@ -1049,7 +1050,7 @@ symbol[id^="mj-marker-"] {
 .mahjong-player-kami .mahjong-tile.mahjong-tile-back.mahjong-tile-rotated::before {
     background: linear-gradient(
         to top,
-        var(--mahjong-wall-seam, #8a6a45) 1px,
+        var(--mahjong-wall-seam, color-mix(in srgb, var(--mahjong-tile-back), black 25%)) 1px,
         var(--mahjong-tile-back) 1px calc(var(--mahjong-tile-depth) * 0.6),
         var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6)
     );

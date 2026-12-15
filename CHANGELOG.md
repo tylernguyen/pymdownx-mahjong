@@ -11,6 +11,7 @@
 ### Fixed
 
 - fix: score graph `<text>` sharing `.mahjong-paifu-name` with timeline buttons
+- fix: side face-down seams hardcoded instead of `color-mix` from `--mahjong-tile-back`
 
 ## [0.4.1] - 2026-12-10
 
