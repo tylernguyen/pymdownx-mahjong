@@ -4,6 +4,7 @@
 
 ### Changed
 
+- perf: paifu replay faster: cached `SeatView`s, `tile_notation` lookup table
 - refactor: `MahjongRenderer.from_config`, `utils.parse_bool`; constants moved to `parser`
 
 ## [0.4.1] - 2026-12-10

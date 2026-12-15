@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Any, Final
 
 from .parser import (
     MAX_DORA_INDICATORS,
@@ -144,6 +144,9 @@ class _Seat:
     calls: list[Call] = field(default_factory=list)
     discards: list[str] = field(default_factory=list)
     rotate_next: bool = False  # their riichi tile was called, so the next discard lies sideways
+    # The last view, and the state it shows (see view()).
+    _view: SeatView | None = field(default=None, repr=False, compare=False)
+    _viewed: tuple[Any, ...] = field(default=(), repr=False, compare=False)
 
     def take(self, code: int, what: str) -> None:
         """Remove a tile from the hand, or the draw."""
@@ -160,13 +163,20 @@ class _Seat:
             self.draw = None
 
     def view(self) -> SeatView:
-        return SeatView(
-            closed=tuple(tile_notation(code) for code in sorted(self.closed, key=tile_sort_key)),
-            draw=tile_notation(self.draw) if self.draw is not None else None,
-            melds=tuple(call.notation for call in reversed(self.calls)),
-            discards=tuple(self.discards),
-            score=self.score,
-        )
+        """The seat as the table shows it. Most steps change one seat, so the others reuse their
+        last view; it's kept against the seat's state rather than cleared on every change, so no
+        change can be missed."""
+        state = (tuple(self.closed), self.draw, tuple(self.calls), tuple(self.discards), self.score)
+        if self._view is None or state != self._viewed:
+            self._viewed = state
+            self._view = SeatView(
+                closed=tuple(tile_notation(code) for code in sorted(self.closed, key=tile_sort_key)),
+                draw=tile_notation(self.draw) if self.draw is not None else None,
+                melds=tuple(call.notation for call in reversed(self.calls)),
+                discards=state[3],
+                score=self.score,
+            )
+        return self._view
 
 
 class _Replay:

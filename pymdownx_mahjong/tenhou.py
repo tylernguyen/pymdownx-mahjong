@@ -45,18 +45,28 @@ _HAND_SIZE: Final = 13
 _MAX_KYOKU: Final = 16
 
 
+# Every tile code's notation, looked up rather than worked out, as replays notate tiles constantly.
+_NOTATIONS: Final[dict[int, str]] = {
+    **{
+        suit * 10 + number: f"{number}{letter}"
+        for suit, letter in _SUITS.items()
+        for number in range(1, 8 if suit == 4 else 10)
+    },
+    **_RED_FIVES,
+}
+
+
 def tile_notation(code: int) -> str:
     """The MPSZ notation for a tile code, e.g. 16 -> 6m, 51 -> 0m (red 5), 47 -> 7z.
 
     Raises:
         ParseError: If the code isn't a tile
     """
-    if code in _RED_FIVES:
-        return _RED_FIVES[code]
-    suit, number = divmod(code, 10) if isinstance(code, int) and not isinstance(code, bool) else (0, 0)
-    if suit not in _SUITS or not 1 <= number <= (7 if suit == 4 else 9):
+    # bool is an int (True == 1), so a key's type is checked too; 1.0 hashes like 1 as well.
+    notation = _NOTATIONS.get(code) if type(code) is int else None
+    if notation is None:
         raise ParseError(f"Invalid tenhou tile code: {code!r}")
-    return f"{number}{_SUITS[suit]}"
+    return notation
 
 
 def tile_sort_key(code: int) -> tuple[int, int, int]:
