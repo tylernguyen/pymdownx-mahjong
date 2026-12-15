@@ -27,23 +27,14 @@ class _SuperfencesState:
         # Build the renderer before keeping the new config, so invalid config is rejected
         # here and leaves the previous config in place.
         config = {**self._config, **kwargs}
-        renderer = self._build(config)
+        renderer = MahjongRenderer.from_config(config)
         self._config, self._renderer = config, renderer
 
     @property
     def renderer(self) -> MahjongRenderer:
         if self._renderer is None:
-            self._renderer = self._build(self._config)
+            self._renderer = MahjongRenderer.from_config(self._config)
         return self._renderer
-
-    @staticmethod
-    def _build(config: dict[str, Any]) -> MahjongRenderer:
-        return MahjongRenderer(
-            theme=config.get("theme", "auto"),
-            closed_kan_style=config.get("closed_kan_style", "outer"),
-            tile_back_color=config.get("tile_back_color"),
-            table_color=config.get("table_color"),
-        )
 
 
 _state = _SuperfencesState()

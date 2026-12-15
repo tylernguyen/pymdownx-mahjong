@@ -6,13 +6,11 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from .extension import _FALSE_VALUES, _TRUE_VALUES
 from .mjlog import link_seat
-from .parser import SEAT_WINDS, ParseError, parse_int
-from .renderer import _ROUND_NUMBER_KANJI, _SEAT_WIND_KANJI
+from .parser import ROUND_NUMBER_KANJI, SEAT_WIND_KANJI, ParseError, parse_int
 from .replay import PaifuRound
 from .tenhou import PLAYERS
-from .utils import _unquote, read_options
+from .utils import SEAT_VALUES, parse_bool, read_options, unquote
 
 # Block options a paifu block accepts.
 _OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "title", "names")
@@ -50,14 +48,10 @@ _ROUND_NAME: Final = re.compile(
     r"(?P<wind>[東南西北]|east|south|west|north|[eswn])\s*(?P<number>[1-4一二三四])(?:\s*-\s*(?P<honba>\d+))?",
     re.IGNORECASE,
 )
-_WIND_NAMES: Final[dict[str, str]] = {
-    **{kanji: wind for wind, kanji in _SEAT_WIND_KANJI.items()},
-    **{wind: wind for wind in SEAT_WINDS},
-    **{wind[0]: wind for wind in SEAT_WINDS},
-}
+_WIND_NAMES: Final[dict[str, str]] = {**SEAT_VALUES, **{kanji: wind for wind, kanji in SEAT_WIND_KANJI.items()}}
 _NUMBER_NAMES: Final[dict[str, int]] = {
-    **{kanji: number for number, kanji in _ROUND_NUMBER_KANJI.items()},
-    **{str(number): number for number in _ROUND_NUMBER_KANJI},
+    **{kanji: number for number, kanji in ROUND_NUMBER_KANJI.items()},
+    **{str(number): number for number in ROUND_NUMBER_KANJI},
 }
 
 
@@ -171,9 +165,9 @@ def parse_paifu_block(content: str) -> PaifuOptions:
     """
     option_lines, note_lines = _split_block(content)
     values = read_options(option_lines, _check_key, multiline=("paifu",), repeatable=("paifu",))
-    links = [_unquote(link) for link in values.pop("paifu", []) if link]
+    links = [unquote(link) for link in values.pop("paifu", []) if link]
     # names is a list, so its entries are unquoted one by one.
-    options = {key: value if key == "names" else _unquote(value) for key, (value,) in values.items()}
+    options = {key: value if key == "names" else unquote(value) for key, (value,) in values.items()}
 
     pov: int | str | None = None
     if "pov" in options:
@@ -185,12 +179,9 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         raise ParseError(
             f"Invalid round value: expected a round such as E1, South 2 or 南二-1, got {options['round']!r}"
         )
-    open_hands = True
-    if "open" in options:
-        value = options["open"].lower()
-        if value not in _TRUE_VALUES + _FALSE_VALUES:
-            raise ParseError(f"Invalid open value: expected true or false, got {options['open']!r}")
-        open_hands = value in _TRUE_VALUES
+    open_hands = parse_bool(options.get("open", True))
+    if open_hands is None:
+        raise ParseError(f"Invalid open value: expected true or false, got {options['open']!r}")
     names = None
     if "names" in options:
         entries = _split_names(options["names"])

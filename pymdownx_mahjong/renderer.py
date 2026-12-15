@@ -5,13 +5,24 @@ from __future__ import annotations
 import html
 import itertools
 import re
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
-from .parser import MAX_DORA_INDICATORS, OPPONENT_SEATS, SEAT_WINDS, Hand, Meld, MeldSource, MeldType, Tile
+from .parser import (
+    MAX_DORA_INDICATORS,
+    OPPONENT_SEATS,
+    ROUND_NUMBER_KANJI,
+    SEAT_WIND_KANJI,
+    SEAT_WINDS,
+    Hand,
+    Meld,
+    MeldSource,
+    MeldType,
+    Tile,
+)
 from .sprite import MARKER_THEME, TileSprite
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 THEMES: Final[tuple[str, ...]] = ("auto", "light", "dark")
 CLOSED_KAN_STYLES: Final[tuple[str, ...]] = ("outer", "inner")
@@ -60,8 +71,6 @@ _STICKS: Final[tuple[tuple[str, str, str], ...]] = (
     ("riichi", "1000", "Riichi sticks"),
     ("honba", "100", "Honba"),
 )
-_SEAT_WIND_KANJI: Final[dict[str, str]] = {"east": "東", "south": "南", "west": "西", "north": "北"}
-_ROUND_NUMBER_KANJI: Final[dict[int, str]] = {1: "一", 2: "二", 3: "三", 4: "四"}
 
 # Accessible names for the players on a table: the bottom player, then the others in turn order.
 _PLAYER_NAMES: Final[dict[str, str]] = {
@@ -94,6 +103,28 @@ _SOURCE_NAMES: Final[dict[MeldSource, str]] = {
     MeldSource.ACROSS: "from across",
     MeldSource.RIGHT: "from right",
 }
+
+# A tile's position and discard markers: Tile flag, CSS class, word in a discard's accessible name
+# (none for an added kan's tile, which only melds have), and letter in the paifu viewer's tokens.
+TILE_FLAGS: Final[tuple[tuple[str, str, str, str], ...]] = (
+    ("is_rotated", "mahjong-tile-rotated", "riichi", "r"),
+    ("is_added", "mahjong-tile-added", "", "a"),
+    ("is_tsumogiri", "mahjong-tile-tsumogiri", "tsumogiri", "t"),
+    ("is_called", "mahjong-tile-called", "called", "c"),
+)
+
+
+def _back_tile_html(classes: str, label: str | None, title: str | None) -> str:
+    """A face-down tile with extra ``classes``, named ``label`` for screen readers (None hides it
+    from them), and the tooltip ``title`` (None: none)."""
+    a11y = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
+    title_attr = f' title="{title}"' if title else ""
+    return f'<span class="mahjong-tile mahjong-tile-back{classes}" {a11y}{title_attr}></span>'
+
+
+def _tile_group(css_class: str, attrs: str, tiles: list[str]) -> list[str]:
+    """A part of the hand row: a ``css_class`` div (with any ``attrs``) holding a row of ``tiles``."""
+    return [f'<div class="{css_class}"{attrs}>', '<div class="mahjong-tiles">', *tiles, "</div>", "</div>"]
 
 
 def _is_css_color(value: str) -> bool:
@@ -137,17 +168,27 @@ class MahjongRenderer:
         table_color: a CSS color for the table's background (default: transparent)
     """
 
-    _BACK_TILE_HTML = (
-        '<span class="mahjong-tile mahjong-tile-back" role="img" '
-        'aria-label="Face-down tile" title="Face-down tile"></span>'
-    )
+    _BACK_TILE_HTML = _back_tile_html("", "Face-down tile", "Face-down tile")
     # The other players' hidden hand tiles, drawn standing up (see the CSS for .mahjong-tile-standing).
-    _STANDING_BACK_TILE_HTML = (
-        '<span class="mahjong-tile mahjong-tile-back mahjong-tile-standing" role="img" '
-        'aria-label="Face-down tile" title="Face-down tile"></span>'
-    )
+    _STANDING_BACK_TILE_HTML = _back_tile_html(" mahjong-tile-standing", "Face-down tile", "Face-down tile")
     # Decorative filler in the dead wall next to the dora indicators.
-    _WALL_BACK_TILE_HTML = '<span class="mahjong-tile mahjong-tile-back" aria-hidden="true"></span>'
+    _WALL_BACK_TILE_HTML = _back_tile_html("", None, None)
+
+    @classmethod
+    def from_config(cls, config: Mapping[str, Any], css_class: str = "mahjong-hand") -> MahjongRenderer:
+        """A renderer for an extension or superfences config: theme, closed_kan_style,
+        tile_back_color and table_color, each optional.
+
+        Raises:
+            ValueError: If an option is invalid
+        """
+        return cls(
+            theme=config.get("theme", "auto"),
+            closed_kan_style=config.get("closed_kan_style", "outer"),
+            css_class=css_class,
+            tile_back_color=config.get("tile_back_color"),
+            table_color=config.get("table_color"),
+        )
 
     def __init__(
         self,
@@ -168,17 +209,18 @@ class MahjongRenderer:
         self.theme = theme
         self.css_class = css_class
         self.closed_kan_style = closed_kan_style
-        # On each root element, for what's inherited rather than set per tile (e.g. face-down tiles).
-        self._theme_class = f" mahjong-theme-{theme}" if theme in ("light", "dark") else ""
+        # On each root element, for what's inherited rather than set per tile (e.g. face-down tiles),
+        # and on each face-up tile.
+        self.theme_class = f" mahjong-theme-{theme}" if theme in ("light", "dark") else ""
         # Set on each rendered block, overriding the stylesheet's defaults.
         style_vars = [
             f"--mahjong-tile-back: {tile_back_color}" if tile_back_color else "",
             f"--mahjong-table-bg: {table_color}" if table_color else "",
         ]
         style = "; ".join(filter(None, style_vars))
-        self._style_attr = f' style="{html.escape(style)}"' if style else ""
+        self.style_attr = f' style="{html.escape(style)}"' if style else ""
         # A table with a background keeps its tiles a little in from its edge.
-        self._table_class = "mahjong-table mahjong-table-filled" if table_color else "mahjong-table"
+        self.table_class = "mahjong-table mahjong-table-filled" if table_color else "mahjong-table"
 
     @staticmethod
     def _css_color(option: str, value: str | None) -> str:
@@ -209,7 +251,7 @@ class MahjongRenderer:
         data_attr = f' data-notation="{html.escape(notation, quote=True)}"' if notation else ""
         # A figcaption names the figure; otherwise give it a generic accessible name.
         label_attr = "" if title else ' aria-label="Mahjong hand"'
-        parts.append(f'<figure class="{self.css_class}{self._theme_class}"{self._style_attr}{data_attr}{label_attr}>')
+        parts.append(f'<figure class="{self.css_class}{self.theme_class}"{self.style_attr}{data_attr}{label_attr}>')
         parts.extend(self.render_board(hand, sprite))
 
         if title:
@@ -233,7 +275,7 @@ class MahjongRenderer:
         marker_wind = self._original_dealer_wind(hand)
 
         if on_table:
-            parts.append(f'<div class="{self._table_class}">')
+            parts.append(f'<div class="{self.table_class}">')
         parts.extend(self._render_dora_row(hand, sprite))
         for seat, player in players:
             body = self._render_player(
@@ -333,7 +375,7 @@ class MahjongRenderer:
         parts = ['<span class="mahjong-round-info">']
         if hand.round_wind is not None and hand.round_number is not None:
             name = f"{hand.round_wind.capitalize()} {hand.round_number}"
-            kanji = f"{_SEAT_WIND_KANJI[hand.round_wind]}{_ROUND_NUMBER_KANJI[hand.round_number]}局"
+            kanji = f"{SEAT_WIND_KANJI[hand.round_wind]}{ROUND_NUMBER_KANJI[hand.round_number]}局"
             parts.append(
                 f'<span class="mahjong-round" role="img" aria-label="Round: {name}" title="Round: {name}">'
                 f'<span lang="ja">{kanji}</span></span>'
@@ -352,28 +394,16 @@ class MahjongRenderer:
         and draw tiles standing up (melds' face-down tiles stay lying down)."""
         parts = ['<div class="mahjong-hand-row">']
 
-        # Name the group so the closed tiles are distinguishable from the draw and melds.
-        group_attrs = ' role="group" aria-label="Hand"' if hand.closed_tiles else ""
-        parts.append(f'<div class="mahjong-hand-left"{group_attrs}>')
-        parts.append('<div class="mahjong-tiles">')
-        parts.extend(self._render_closed_tiles(hand.closed_tiles, sprite, standing))
-        parts.append("</div>")
-        parts.append("</div>")
-
+        # Name the groups so the closed tiles and the draw are told apart.
+        hand_attrs = ' role="group" aria-label="Hand"' if hand.closed_tiles else ""
+        closed = self._render_closed_tiles(hand.closed_tiles, sprite, standing)
+        parts.extend(_tile_group("mahjong-hand-left", hand_attrs, closed))
         if hand.draw_tile:
-            # Name the group so the draw tile is distinguishable from the closed tiles.
-            parts.append('<div class="mahjong-hand-draw" role="group" aria-label="Draw">')
-            parts.append('<div class="mahjong-tiles">')
-            parts.append(self._render_tile(hand.draw_tile, sprite, standing=standing))
-            parts.append("</div>")
-            parts.append("</div>")
-
+            draw = self._render_tile(hand.draw_tile, sprite, standing=standing)
+            parts.extend(_tile_group("mahjong-hand-draw", ' role="group" aria-label="Draw"', [draw]))
         if hand.melds:
-            parts.append('<div class="mahjong-hand-melds">')
-            parts.append('<div class="mahjong-tiles">')
-            parts.extend(self._render_meld(meld, sprite) for meld in hand.melds)
-            parts.append("</div>")
-            parts.append("</div>")
+            melds = [self._render_meld(meld, sprite) for meld in hand.melds]
+            parts.extend(_tile_group("mahjong-hand-melds", "", melds))
 
         parts.append("</div>")
         return parts
@@ -394,11 +424,9 @@ class MahjongRenderer:
         as the CSS relies on tiles being direct children of their row."""
         if count == 1:
             return [self._STANDING_BACK_TILE_HTML if standing else self._BACK_TILE_HTML]
-        classes = "mahjong-tile mahjong-tile-back" + (" mahjong-tile-standing" if standing else "")
+        classes = " mahjong-tile-standing" if standing else ""
         label = f"{count} face-down tiles"
-        first = f'<span class="{classes}" role="img" aria-label="{label}" title="{label}"></span>'
-        rest = f'<span class="{classes}" aria-hidden="true" title="{label}"></span>'
-        return [first, *[rest] * (count - 1)]
+        return [_back_tile_html(classes, label, label), *[_back_tile_html(classes, None, label)] * (count - 1)]
 
     def _render_discards(self, tiles: list[Tile], sprite: TileSprite) -> list[str]:
         """Render a discard pile: two rows of up to 6 tiles, then a row with the rest."""
@@ -420,7 +448,7 @@ class MahjongRenderer:
         """Render a simple list of tiles, followed by any melds, as HTML."""
         page_sprite = sprite
         sprite = sprite or TileSprite()
-        parts = [f'<span class="{self.css_class}{self._theme_class}"{self._style_attr}>']
+        parts = [f'<span class="{self.css_class}{self.theme_class}"{self.style_attr}>']
         parts.extend(self._render_closed_tiles(tiles, sprite, standing=False))
         parts.extend(self._render_meld(meld, sprite) for meld in melds)
         parts.append("</span>")
@@ -465,7 +493,7 @@ class MahjongRenderer:
             label = f"Seat Wind: {hand.seat_wind.capitalize()}"
             parts.append(
                 f'<span class="mahjong-seat-wind" role="img" aria-label="{label}" title="{label}">'
-                f'<span lang="ja">{_SEAT_WIND_KANJI[hand.seat_wind]}</span></span>'
+                f'<span lang="ja">{SEAT_WIND_KANJI[hand.seat_wind]}</span></span>'
             )
         if hand.score is not None:
             parts.append(MahjongRenderer._render_score(hand.score, starting_score, hand.borrowed))
@@ -543,9 +571,8 @@ class MahjongRenderer:
             if not note:
                 return self._STANDING_BACK_TILE_HTML if standing else self._BACK_TILE_HTML
             # A face-down discard keeps its markers.
-            class_str = " ".join(["mahjong-tile", "mahjong-tile-back", *self._marker_classes(tile)])
             label = f"Face-down tile{note}"
-            return f'<span class="{class_str}" role="img" aria-label="{label}" title="{label}"></span>'
+            return _back_tile_html(self._marker_classes(tile), label, label)
 
         info = tile.info
         if not info:
@@ -554,11 +581,7 @@ class MahjongRenderer:
                 f'role="img" aria-label="Unknown tile">?</span>'
             )
 
-        classes = ["mahjong-tile", *self._marker_classes(tile)]
-        if self.theme in ("light", "dark"):
-            classes.append(f"mahjong-theme-{self.theme}")
-
-        class_str = " ".join(classes)
+        class_str = f"mahjong-tile{self._marker_classes(tile)}{self.theme_class}"
         label = html.escape(info.display_name + note, quote=True)
         if self.theme == "auto":
             svg_content = (
@@ -573,29 +596,14 @@ class MahjongRenderer:
         )
 
     @staticmethod
-    def _marker_classes(tile: Tile) -> list[str]:
-        """The CSS classes for a tile's position and discard markers."""
-        classes = []
-        if tile.is_rotated:
-            classes.append("mahjong-tile-rotated")
-        if tile.is_added:
-            classes.append("mahjong-tile-added")
-        if tile.is_tsumogiri:
-            classes.append("mahjong-tile-tsumogiri")
-        if tile.is_called:
-            classes.append("mahjong-tile-called")
-        return classes
+    def _marker_classes(tile: Tile) -> str:
+        """The CSS classes for a tile's position and discard markers, each after a space."""
+        return "".join(f" {css_class}" for attr, css_class, _, _ in TILE_FLAGS if getattr(tile, attr))
 
     @staticmethod
     def _discard_note(tile: Tile) -> str:
         """Describe a tile's discard markers for its accessible name, e.g. ' (riichi, called)'."""
-        notes = []
-        if tile.is_rotated:
-            notes.append("riichi")
-        if tile.is_tsumogiri:
-            notes.append("tsumogiri")
-        if tile.is_called:
-            notes.append("called")
+        notes = [note for attr, _, note, _ in TILE_FLAGS if note and getattr(tile, attr)]
         return f" ({', '.join(notes)})" if notes else ""
 
     @staticmethod

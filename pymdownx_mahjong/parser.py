@@ -35,6 +35,8 @@ class MeldSource(Enum):
 
 # Seat winds, in turn order.
 SEAT_WINDS: Final = ("east", "south", "west", "north")
+SEAT_WIND_KANJI: Final[dict[str, str]] = {"east": "東", "south": "南", "west": "西", "north": "北"}
+ROUND_NUMBER_KANJI: Final[dict[int, str]] = {1: "一", 2: "二", 3: "三", 4: "四"}
 
 # The other players on a board, in turn order from the bottom player: right, across, left.
 OPPONENT_SEATS: Final = ("shimo", "toimen", "kami")
@@ -44,6 +46,14 @@ MAX_DORA_INDICATORS: Final = 5
 
 # What a score's delta is measured from, unless a block's starting_score says otherwise.
 DEFAULT_STARTING_SCORE: Final = 25000
+
+RIICHI_STICK_VALUE: Final = 1000
+
+# The most tiles that can be left in the wall (136 - 14 dead wall - 52 dealt).
+MAX_REMAINING: Final = 70
+
+# Where a called meld's rotated tile sits, by source; from the right (>) it's the last tile.
+_ROTATED_INDEX: Final = {MeldSource.LEFT: 0, MeldSource.ACROSS: 1}
 
 # Far beyond any real score or count.
 _MAX_INT_DIGITS: Final = 18
@@ -204,7 +214,7 @@ class MahjongParser:
             else:
                 hand.closed_tiles.extend(self._parse_tiles(closed_part, errors))
 
-        self._validate_tile_counts(hand, errors)
+        self._validate_tile_list(hand.all_tiles, errors)
 
         raise_if_errors(errors)
 
@@ -250,12 +260,10 @@ class MahjongParser:
 
         invalid_notation = False
         last_end = 0
-        matched_any = False
 
         for match in pattern.finditer(clean):
             if match.start() != last_end:
                 invalid_notation = True
-            matched_any = True
 
             ranks = match.group(1)
             suit = match.group(2)
@@ -276,7 +284,8 @@ class MahjongParser:
 
             last_end = match.end()
 
-        if not matched_any or last_end != len(clean):
+        # Text left after the last match (all of it, when nothing matched) isn't a tile.
+        if last_end != len(clean):
             invalid_notation = True
 
         if invalid_notation:
@@ -335,16 +344,8 @@ class MahjongParser:
             # Rotated tile position indicates which player the tile was called from:
             #   < (kamicha): index 0, ^ (toimen): index 1, > (shimocha): last position
             if source != MeldSource.SELF:
-                if source == MeldSource.LEFT:
-                    rotated_idx = 0
-                elif source == MeldSource.ACROSS:
-                    rotated_idx = 1
-                elif meld_type == MeldType.KAN_OPEN:
-                    rotated_idx = 3
-                else:
-                    rotated_idx = 2
-
-                tiles[rotated_idx].is_rotated = True
+                last = 3 if meld_type == MeldType.KAN_OPEN else 2
+                tiles[_ROTATED_INDEX.get(source, last)].is_rotated = True
 
                 if meld_type == MeldType.KAN_ADDED:
                     tiles[-1].is_rotated = True
@@ -423,10 +424,6 @@ class MahjongParser:
 
     # The original name for validate_table, kept for existing callers.
     validate = validate_table
-
-    def _validate_tile_counts(self, hand: Hand, errors: list[str]) -> None:
-        """Validate that no tile appears more than 4 times."""
-        self._validate_tile_list(hand.all_tiles, errors)
 
     @staticmethod
     def _validate_tile_list(tiles: list[Tile], errors: list[str]) -> None:

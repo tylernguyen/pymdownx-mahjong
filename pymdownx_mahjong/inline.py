@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Final
 from markdown.inlinepatterns import InlineProcessor
 
 from .parser import MahjongParser, ParseError
-from .renderer import MahjongRenderer
 
 if TYPE_CHECKING:
     from markdown import Markdown
 
+    from .renderer import MahjongRenderer
     from .sprite import TileSprite
 
 # Matches :123m:, :1z:, :Xz:, :1234567Xz: etc. — rank+suit groups where a rank is a
@@ -33,16 +33,11 @@ _MJ_CODE: Final[re.Pattern[str]] = re.compile(
 class MahjongInlineProcessor(InlineProcessor):
     """Renders inline tile notation like :1m: or :123m456p: as SVG tiles."""
 
-    def __init__(self, pattern: str, md: Markdown, config: dict, sprite: TileSprite | None = None) -> None:
+    def __init__(self, pattern: str, md: Markdown, renderer: MahjongRenderer, sprite: TileSprite | None = None) -> None:
         super().__init__(pattern, md)
         self.sprite = sprite
         self.parser = MahjongParser()
-        self.renderer = MahjongRenderer(
-            theme=config.get("theme", "auto"),
-            closed_kan_style=config.get("closed_kan_style", "outer"),
-            css_class="mahjong-inline",
-            tile_back_color=config.get("tile_back_color"),
-        )
+        self.renderer = renderer
 
     def handleMatch(self, m: re.Match, data: str) -> tuple[str | None, int | None, int | None]:
         return self._render(m.group(1), m.start(0), m.end(0))

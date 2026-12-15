@@ -10,8 +10,17 @@ import re
 from dataclasses import dataclass, field
 from typing import Final
 
-from .parser import MAX_DORA_INDICATORS, SEAT_WINDS, ParseError, Tile, parse_int
-from .renderer import _ROUND_NUMBER_KANJI, _SEAT_WIND_KANJI
+from .parser import (
+    MAX_DORA_INDICATORS,
+    MAX_REMAINING,
+    RIICHI_STICK_VALUE,
+    ROUND_NUMBER_KANJI,
+    SEAT_WIND_KANJI,
+    SEAT_WINDS,
+    ParseError,
+    Tile,
+    parse_int,
+)
 from .tenhou import (
     KAN_PLACEHOLDER,
     PLAYERS,
@@ -25,7 +34,6 @@ from .tenhou import (
     tile_notation,
     tile_sort_key,
 )
-from .utils import _MAX_REMAINING, _RIICHI_STICK_VALUE
 
 _AGARI: Final = "和了"
 # Results without a win: the English name shown, by the log's name.
@@ -124,7 +132,7 @@ class PaifuRound:
 def _round_label(wind: str, number: int, honba: int) -> str:
     """A round's wind and number in kanji, with any honba after a dash like the round option:
     南二, 南二-1."""
-    kanji = f"{_SEAT_WIND_KANJI[wind]}{_ROUND_NUMBER_KANJI[number]}"
+    kanji = f"{SEAT_WIND_KANJI[wind]}{ROUND_NUMBER_KANJI[number]}"
     return f"{kanji}-{honba}" if honba else kanji
 
 
@@ -171,7 +179,7 @@ class _Replay:
         self.seats = [_Seat(closed=list(rnd.haipai[seat]), score=rnd.scores[seat]) for seat in range(PLAYERS)]
         self.riichi = rnd.riichi_sticks
         self.revealed = 1  # dora indicators showing
-        self.remaining = _MAX_REMAINING
+        self.remaining = MAX_REMAINING
         self.last: tuple[int, int] | None = None
         self.last_tile: int | None = None
         self.pending_riichi: int | None = None
@@ -230,7 +238,7 @@ class _Replay:
     def pay_riichi(self) -> None:
         """The riichi stick goes on the table once the riichi tile passes without a ron."""
         if self.pending_riichi is not None:
-            self.seats[self.pending_riichi].score -= _RIICHI_STICK_VALUE
+            self.seats[self.pending_riichi].score -= RIICHI_STICK_VALUE
             self.paid_riichi.add(self.pending_riichi)
             self.riichi += 1
             self.pending_riichi = None
@@ -475,12 +483,12 @@ class _Replay:
         every stick they win). Either way a winner's own stick comes off their change, and where
         the log leaves the sticks out, everyone else's does too.
         """
-        sticks = (self.round.riichi_sticks + len(self.paid_riichi)) * _RIICHI_STICK_VALUE
+        sticks = (self.round.riichi_sticks + len(self.paid_riichi)) * RIICHI_STICK_VALUE
         folded = sum(deltas) != (sticks if winners else 0)
         changes = []
         for index, (seat, base, delta) in enumerate(zip(self.seats, self.round.scores, deltas, strict=True)):
             if index in self.paid_riichi and (index in winners or not folded):
-                delta -= _RIICHI_STICK_VALUE
+                delta -= RIICHI_STICK_VALUE
             seat.score = base + delta
             changes.append(delta)
         return tuple(changes)
@@ -562,7 +570,7 @@ def _starting_score(game: TenhouGame) -> int:
     """What each player started the game with. Points only change hands, so any round's scores
     plus the riichi sticks on the table add up to four starting scores."""
     first = game.rounds[0]
-    return (sum(first.scores) + first.riichi_sticks * _RIICHI_STICK_VALUE) // PLAYERS
+    return (sum(first.scores) + first.riichi_sticks * RIICHI_STICK_VALUE) // PLAYERS
 
 
 def _hand_value(points: str, tsumo: bool) -> tuple[int, str, re.Match[str]] | None:

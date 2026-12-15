@@ -7,7 +7,9 @@ from typing import Any, Final
 
 from .parser import (
     MAX_DORA_INDICATORS,
+    MAX_REMAINING,
     OPPONENT_SEATS,
+    RIICHI_STICK_VALUE,
     SEAT_WINDS,
     Hand,
     MahjongParser,
@@ -18,32 +20,18 @@ from .parser import (
     raise_if_errors,
 )
 
-_OPTION_KEYS: Final[tuple[str, ...]] = (
-    "title",
-    "dora",
-    "draw",
-    "discards",
-    "honba",
-    "riichi",
-    "seat",
-    "score",
-    "name",
-    "starting_score",
-    "round",
-    "remaining",
-)
-
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
 _PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name")
 
 # The options whose value continues onto the lines indented deeper than their key.
 _DISCARD_KEYS: Final = ("discards", *(f"{seat}.discards" for seat in OPPONENT_SEATS))
 
-# Accepted seat values: full names and their initials, e.g. "east" or "E".
-_SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
+# Accepted seat values, lowercased: full names and their initials, e.g. "east" or "e".
+SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
 
-# The most tiles that can be left in the wall (136 - 14 dead wall - 52 dealt).
-_MAX_REMAINING: Final = 70
+# Accepted spellings of a boolean option, lowercased; config files may pass a real bool or None.
+_TRUE_VALUES: Final = ("true", "yes", "y", "on", "1")
+_FALSE_VALUES: Final = ("false", "no", "n", "off", "0", "none")
 
 # The other players always hold a 13-tile hand (each meld counts as 3, kans included);
 # whatever their notation leaves out (all 13 without a hand option) is face-down.
@@ -52,10 +40,16 @@ _HAND_SIZE: Final = 13
 # The most a player can hold: a full hand and the tile just drawn.
 _MAX_TILES_HELD: Final = _HAND_SIZE + 1
 
-_RIICHI_STICK_VALUE: Final = 1000
-
 # A player out of points borrows from the bank in multiples of this.
 _BANK_LOAN_INCREMENT: Final = 10000
+
+
+def parse_bool(value: object) -> bool | None:
+    """A boolean option's value (true/false, yes/no, on/off, 1/0, ...), or None if it isn't one."""
+    text = str(value).lower()
+    if text in _TRUE_VALUES:
+        return True
+    return False if text in _FALSE_VALUES else None
 
 
 def _hand_size(hand: Hand) -> int:
@@ -140,11 +134,11 @@ def parse_block_content(content: str) -> tuple[str, dict[str, Any]]:
         ParseError: On an unknown option key, a repeated option or a second hand notation
     """
     values = read_options(content.split("\n"), _check_hand_key, multiline=_DISCARD_KEYS, bare=("hand", "Hand notation"))
-    options = {key: " ".join([_unquote(first), *rest]) for key, (first, *rest) in values.items()}
+    options = {key: " ".join([unquote(first), *rest]) for key, (first, *rest) in values.items()}
     return options.pop("hand", ""), options
 
 
-def _unquote(value: str) -> str:
+def unquote(value: str) -> str:
     """Remove one pair of matching surrounding quotes, leaving unpaired quotes intact."""
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
         return value[1:-1]
@@ -274,7 +268,7 @@ def _check_score_total(hand: Hand) -> None:
         return
 
     in_scores = sum(scores)
-    in_sticks = hand.riichi * _RIICHI_STICK_VALUE
+    in_sticks = hand.riichi * RIICHI_STICK_VALUE
     borrowed = sum(player.borrowed for player in players)
     expected = len(scores) * hand.starting_score + borrowed
     if in_scores + in_sticks != expected:
@@ -317,10 +311,10 @@ def _count_remaining(hand: Hand) -> int:
         discarded = sum(not tile.is_called for tile in player.discards)
         drawn += extra + kans + discarded
 
-    remaining = _MAX_REMAINING - drawn
+    remaining = MAX_REMAINING - drawn
     if remaining < 0:
         raise ParseError(
-            f"Can't count tiles remaining: found {drawn} tiles drawn, but the wall only holds {_MAX_REMAINING}; "
+            f"Can't count tiles remaining: found {drawn} tiles drawn, but the wall only holds {MAX_REMAINING}; "
             f"set 'remaining: disabled' to skip the count"
         )
     return remaining
@@ -378,7 +372,7 @@ def _apply_riichi(hand: Hand, _parser: MahjongParser, value: str) -> None:
 
 
 def _apply_seat(hand: Hand, _parser: MahjongParser, value: str) -> None:
-    wind = _SEAT_VALUES.get(value.lower())
+    wind = SEAT_VALUES.get(value.lower())
     if not wind:
         raise ParseError(f"Invalid seat value: expected one of east, south, west, north (or E, S, W, N), got {value!r}")
     hand.seat_wind = wind
@@ -413,7 +407,7 @@ def _apply_round(hand: Hand, _parser: MahjongParser, value: str) -> None:
     # "S2", "south 2" or "south2": a wind, then a hand number 1-4, then optionally the honba: "S2-1".
     round_part, has_honba, honba_part = (part.strip() for part in value.partition("-"))
     wind_part, number_part = round_part[:-1].strip().lower(), round_part[-1:]
-    wind = _SEAT_VALUES.get(wind_part)
+    wind = SEAT_VALUES.get(wind_part)
     honba = parse_int(honba_part) if has_honba else 0
     if not (wind and number_part and number_part in "1234" and honba is not None):
         raise ParseError(
@@ -431,9 +425,9 @@ def _apply_remaining(hand: Hand, _parser: MahjongParser, value: str) -> None:
     if value.lower() == "disabled":
         return
     remaining = parse_int(value)
-    if remaining is None or remaining > _MAX_REMAINING:
+    if remaining is None or remaining > MAX_REMAINING:
         raise ParseError(
-            f"Invalid remaining value: expected 'disabled' or an integer from 0 to {_MAX_REMAINING}, got {value!r}"
+            f"Invalid remaining value: expected 'disabled' or an integer from 0 to {MAX_REMAINING}, got {value!r}"
         )
     hand.remaining = remaining
 
@@ -452,6 +446,9 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
     "round": _apply_round,
     "remaining": _apply_remaining,
 }
+
+# Options a hand block takes (besides its notation): the title, then every option applied to the hand.
+_OPTION_KEYS: Final[tuple[str, ...]] = ("title", *_OPTION_APPLIERS)
 
 
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:

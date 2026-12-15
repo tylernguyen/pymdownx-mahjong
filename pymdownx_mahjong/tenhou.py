@@ -25,9 +25,10 @@ _RED_FIVES: Final[dict[int, str]] = {51: "0m", 52: "0p", 53: "0s"}
 
 # The call letters: in a player's takes (chi, pon, daiminkan) or discards (kakan, ankan).
 _CALL_KINDS: Final[dict[str, str]] = {"c": "chi", "p": "pon", "m": "daiminkan", "k": "kakan", "a": "ankan"}
+CALL_LETTERS: Final[dict[str, str]] = {kind: letter for letter, kind in _CALL_KINDS.items()}
 _CALL_SIZES: Final[dict[str, int]] = {"chi": 3, "pon": 3, "daiminkan": 4, "kakan": 4, "ankan": 4}
 # Where the letter sits (as a tile index) for a call from kamicha, toimen and shimocha.
-_SOURCE_INDEXES: Final[dict[str, tuple[int, ...]]] = {
+SOURCE_INDEXES: Final[dict[str, tuple[int, ...]]] = {
     "chi": (0,),
     "pon": (0, 1, 2),
     "daiminkan": (0, 1, 3),
@@ -100,7 +101,7 @@ class Call:
         marker = _SOURCE_MARKERS[self.source]
         if self.kind == "kakan":
             # The added tile is written where the pon's letter was; MPSZ puts it last.
-            added = _SOURCE_INDEXES["kakan"][self.source]
+            added = SOURCE_INDEXES["kakan"][self.source]
             base = digits[:added] + digits[added + 1 :]
             return f"({''.join(base)}+{digits[added]}{suit}{marker})"
         return f"({''.join(digits)}{suit}{marker})"
@@ -140,8 +141,8 @@ def parse_call(text: str) -> Call:
         raise error
     if kind == "ankan":
         source = None
-    elif index in _SOURCE_INDEXES[kind]:
-        source = _SOURCE_INDEXES[kind].index(index)
+    elif index in SOURCE_INDEXES[kind]:
+        source = SOURCE_INDEXES[kind].index(index)
     else:
         raise error
     if kind != "chi" and not all(same_kind(code, tiles[0]) for code in tiles):

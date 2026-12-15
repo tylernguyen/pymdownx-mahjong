@@ -37,7 +37,7 @@ from .parser import (
     Tile,
     face_down_tiles,
 )
-from .renderer import MahjongRenderer
+from .renderer import TILE_FLAGS, MahjongRenderer
 from .replay import (
     PaifuResult,
     PaifuRound,
@@ -107,9 +107,7 @@ def build_board(
 
 def _token(tile: Tile) -> str:
     """A tile for the browser: its markers (r rotated, a added, t tsumogiri, c called) and notation."""
-    flags = (("r", tile.is_rotated), ("a", tile.is_added), ("t", tile.is_tsumogiri), ("c", tile.is_called))
-    markers = "".join(marker for marker, flag in flags if flag)
-    return markers + tile.notation
+    return "".join(letter for attr, _, _, letter in TILE_FLAGS if getattr(tile, attr)) + tile.notation
 
 
 @functools.lru_cache(maxsize=4096)
@@ -323,7 +321,7 @@ def render_paifu(
     data = {
         "theme": renderer.theme,
         "kan": renderer.closed_kan_style,
-        "table": renderer._table_class,
+        "table": renderer.table_class,
         "start": starting_score,
         "names": list(game.names),
         "pov": pov,
@@ -361,7 +359,7 @@ def render_paifu(
 
     label = html.escape(title, quote=True) if title else "Paifu"
     parts = [
-        f'<figure class="{renderer.css_class} mahjong-paifu{renderer._theme_class}"{renderer._style_attr} '
+        f'<figure class="{renderer.css_class} mahjong-paifu{renderer.theme_class}"{renderer.style_attr} '
         f'role="group" aria-label="{label}" tabindex="0">'
     ]
     if page_sprite is None:

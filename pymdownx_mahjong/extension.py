@@ -11,14 +11,10 @@ from markdown.treeprocessors import Treeprocessor
 from .inline import INLINE_CODE_PATTERN, INLINE_TILE_PATTERN, MahjongCodeSpanProcessor, MahjongInlineProcessor
 from .renderer import MahjongRenderer
 from .sprite import SPRITE_CLASS, SPRITE_STYLE, TileSprite
+from .utils import parse_bool
 
 if TYPE_CHECKING:
     from markdown import Markdown
-
-
-# Accepted spellings of a boolean option, lowercased; config files may pass a real bool or None.
-_TRUE_VALUES = ("true", "yes", "y", "on", "1")
-_FALSE_VALUES = ("false", "no", "n", "off", "0", "none")
 
 
 class MahjongExtension(markdown.Extension):
@@ -40,24 +36,23 @@ class MahjongExtension(markdown.Extension):
         # The superfences formatter finds this extension on md and renders with this
         # renderer, so each Markdown instance keeps its own config.
         # Constructing it here also rejects invalid config when the extension loads.
-        self.renderer = MahjongRenderer(
-            theme=config["theme"],
-            closed_kan_style=config["closed_kan_style"],
-            tile_back_color=config["tile_back_color"],
-            table_color=config["table_color"],
-        )
+        self.renderer = MahjongRenderer.from_config(config)
 
-        enable_inline = str(config["enable_inline"]).lower()
-        if enable_inline not in _TRUE_VALUES + _FALSE_VALUES:
+        enable_inline = parse_bool(config["enable_inline"])
+        if enable_inline is None:
             raise ValueError(f"Invalid enable_inline {config['enable_inline']!r} (expected true or false)")
 
-        if enable_inline in _TRUE_VALUES:
+        if enable_inline:
+            # Both inline processors share one renderer. Inline tiles have no table to color.
+            inline_config = {**config, "table_color": None}
+            inline_renderer = MahjongRenderer.from_config(inline_config, css_class="mahjong-inline")
+
             # Priority 76: before pymdownx.emoji (75)
-            inline_processor = MahjongInlineProcessor(INLINE_TILE_PATTERN, md, config, self.sprite)
+            inline_processor = MahjongInlineProcessor(INLINE_TILE_PATTERN, md, inline_renderer, self.sprite)
             md.inlinePatterns.register(inline_processor, "mahjong_inline", 76)
 
             # Priority 195: before the built-in backtick code span processor (190)
-            code_processor = MahjongCodeSpanProcessor(INLINE_CODE_PATTERN, md, config, self.sprite)
+            code_processor = MahjongCodeSpanProcessor(INLINE_CODE_PATTERN, md, inline_renderer, self.sprite)
             md.inlinePatterns.register(code_processor, "mahjong_inline_code", 195)
 
         # Priority -10: after every processor that renders tiles, and after MkDocs reads the

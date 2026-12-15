@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from .parser import ParseError
-from .tenhou import KAN_PLACEHOLDER, PLAYERS, TSUMOGIRI
+from .tenhou import CALL_LETTERS, KAN_PLACEHOLDER, PLAYERS, SOURCE_INDEXES, TSUMOGIRI
 
 # 2026120303gm-0089-0000-dcb2c573: the hour the game started (JST), then the rules and a hash.
 LOG_ID: Final = re.compile(r"\b(\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8})\b")
@@ -225,10 +225,8 @@ def _call_string(meld: _Meld, red: bool, pon: str | None = None) -> str:
         assert meld.added is not None
         return pon.replace("p", "k" + code(meld.added), 1)
     own = [code(tile) for tile in sorted(meld.tiles) if tile != meld.called]
-    letter = {"chi": "c", "pon": "p", "daiminkan": "m"}[meld.kind]
     assert meld.source is not None
-    index = {"chi": (0,), "pon": (0, 1, 2), "daiminkan": (0, 1, 3)}[meld.kind][meld.source]
-    own.insert(index, letter + code(meld.called))
+    own.insert(SOURCE_INDEXES[meld.kind][meld.source], CALL_LETTERS[meld.kind] + code(meld.called))
     return "".join(own)
 
 
