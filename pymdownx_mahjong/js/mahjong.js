@@ -1023,6 +1023,8 @@
         this.roundSelect.value = String(this.round);
         this.slider.max = String(this.steps() - 1);
         this.slider.value = String(this.step);
+        // Screen readers announce the step and what happened in it, not the slider's 0-based value.
+        this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + step.e);
         this.renderTimeline();
         this.counter.textContent = this.step + 1 + " / " + this.steps();
         if (step.x) {
