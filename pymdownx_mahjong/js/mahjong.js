@@ -1025,6 +1025,8 @@
         this.slider.value = String(this.step);
         // Screen readers announce the step and what happened in it, not the slider's 0-based value.
         this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + step.e);
+        // Screen readers announce the step and what happened in it, not the slider's 0-based value.
+        this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + step.e);
         this.renderTimeline();
         this.counter.textContent = this.step + 1 + " / " + this.steps();
         if (step.x) {
@@ -1151,10 +1153,11 @@
     }
 
     if (typeof document !== "undefined") {
-        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-        else init();
-        // Zensical and Material for MkDocs swap pages in place with instant navigation.
+        // Zensical and Material for MkDocs swap pages in place with instant navigation. Their
+        // document$ also replays the page first loaded, so it alone starts every page's viewers.
         if (typeof window.document$ !== "undefined" && window.document$.subscribe) window.document$.subscribe(init);
+        else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+        else init();
         window.addEventListener("hashchange", openMoment);
     }
 })();
