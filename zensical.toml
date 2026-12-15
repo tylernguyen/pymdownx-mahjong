@@ -96,3 +96,5 @@ pygments_lang_class = true
 minify_html = true
 minify_js = true
 minify_css = true
+js_files = ["javascripts/mahjong.js"]
+css_files = ["stylesheets/mahjong.css"]
