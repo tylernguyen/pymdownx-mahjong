@@ -15,6 +15,7 @@
 - fix: score graph `<text>` sharing `.mahjong-paifu-name` with timeline buttons
 - fix: side face-down seams hardcoded instead of `color-mix` from `--mahjong-tile-back`
 - fix: `init` run twice when `document$` replays `DOMContentLoaded`
+- fix: table tiles painted over Zensical's mobile ToC
 
 ## [0.4.1] - 2026-12-10
 

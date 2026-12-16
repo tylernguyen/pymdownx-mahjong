@@ -769,6 +769,9 @@ symbol[id^="mj-marker-"] {
     --mahjong-discard-scale: 1;
     --mahjong-discard-row-gap: var(--mahjong-tile-gap);
     position: relative;
+    /* Keep the players' z-index (and the tiles' inside them) within the table, so the board
+       never paints over a page's fixed or sticky UI, e.g. Zensical's mobile ToC. */
+    isolation: isolate;
     width: var(--mahjong-table-size);
     height: var(--mahjong-table-size);
     margin: 0 auto;
