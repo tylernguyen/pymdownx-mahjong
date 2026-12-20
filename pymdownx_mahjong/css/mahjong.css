@@ -358,15 +358,20 @@
     box-shadow: 0 3px 0 var(--mahjong-tile-back);
 }
 
+/* One shadow under the whole dead wall, following its outline, rather than a shadow under
+   each stack that breaks up at every gap. */
+.mahjong-dora-wall {
+    filter: drop-shadow(0 3px 2px var(--mahjong-tile-shadow));
+}
+
 .mahjong-dora-wall .mahjong-tile::before {
     height: calc(var(--mahjong-tile-depth) * 2 + 1px);
     /* Keep the stack as wide as the face; the usual -1px overhang closes the gaps
        between slots over this taller edge. */
     left: 0;
     right: 0;
-    /* Negative spread cancels the blur's sideways bleed, which would otherwise fill the
-       gaps along the tall stack and make the bottom look wider than the faces. */
-    box-shadow: 0 4px 3px -3px var(--mahjong-tile-shadow);
+    /* The wall casts one shadow as a whole (below), not one per stack. */
+    box-shadow: none;
     background: linear-gradient(
         to bottom,
         var(--mahjong-wall-edge) calc(var(--mahjong-tile-depth) * 0.7),

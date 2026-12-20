@@ -5,6 +5,7 @@
 ### Changed
 
 - feat: paifu round results and game summary use the full content width
+- feat: the dead wall casts one shadow as a whole instead of one per stack
 
 ## [0.4.2] - 2026-12-15
 
