@@ -371,11 +371,11 @@ class MahjongRenderer:
 
     @staticmethod
     def _render_round_info(hand: Hand) -> list[str]:
-        """Render the round (e.g. 南二局) and the tiles remaining in the wall (e.g. 残 35)."""
+        """Render the round (e.g. 南二) and the tiles remaining in the wall (e.g. 残 35)."""
         parts = ['<span class="mahjong-round-info">']
         if hand.round_wind is not None and hand.round_number is not None:
             name = f"{hand.round_wind.capitalize()} {hand.round_number}"
-            kanji = f"{SEAT_WIND_KANJI[hand.round_wind]}{ROUND_NUMBER_KANJI[hand.round_number]}局"
+            kanji = f"{SEAT_WIND_KANJI[hand.round_wind]}{ROUND_NUMBER_KANJI[hand.round_number]}"
             parts.append(
                 f'<span class="mahjong-round" role="img" aria-label="Round: {name}" title="Round: {name}">'
                 f'<span lang="ja">{kanji}</span></span>'

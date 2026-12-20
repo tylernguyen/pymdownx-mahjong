@@ -297,7 +297,7 @@ class TestAccessibility:
         html = _block_html("1m\nseat: south\nround: E1\nremaining: 35", theme=theme)
 
         assert '<span lang="ja">南</span>' in html
-        assert '<span lang="ja">東一局</span>' in html
+        assert '<span lang="ja">東一</span>' in html
         assert '<span lang="ja">残 35</span>' in html
         assert not re.search(r'<span [^>]*lang="ja"[^>]*aria-label', html)
 
@@ -768,7 +768,7 @@ class TestTable:
 
         assert '<div class="mahjong-dora"' in dora_row
         assert '<span class="mahjong-round" role="img" aria-label="Round: South 2"' in dora_row
-        assert ">南二局</span>" in dora_row
+        assert ">南二</span>" in dora_row
         assert ">残 35</span>" in dora_row
         assert 'aria-label="35 tiles remaining"' in dora_row
 
@@ -840,7 +840,7 @@ class TestRoundInfo:
         dora_row = html[html.index('<div class="mahjong-dora-row">') : html.index('<div class="mahjong-hand-row">')]
 
         assert dora_row.index('class="mahjong-dora"') < dora_row.index('<span class="mahjong-round-info">')
-        assert ">東一局</span>" in dora_row
+        assert ">東一</span>" in dora_row
         assert ">残 70</span>" in dora_row
 
     def test_round_without_dora(self):

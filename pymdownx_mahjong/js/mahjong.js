@@ -376,7 +376,7 @@
             parts.push('<span class="mahjong-round-info">');
             if (board.roundWind !== null && board.roundNumber !== null) {
                 var name = capitalize(board.roundWind) + " " + board.roundNumber;
-                var kanji = SEAT_WIND_KANJI[board.roundWind] + ROUND_NUMBER_KANJI[board.roundNumber] + "局";
+                var kanji = SEAT_WIND_KANJI[board.roundWind] + ROUND_NUMBER_KANJI[board.roundNumber];
                 parts.push(
                     '<span class="mahjong-round" role="img" aria-label="Round: ' + name + '" title="Round: ' + name + '">' +
                         '<span lang="ja">' + kanji + "</span></span>"

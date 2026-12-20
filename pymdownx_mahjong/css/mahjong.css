@@ -810,8 +810,17 @@ symbol[id^="mj-marker-"] {
     zoom: 0.9;
 }
 
+/* As on a broadcast table, the round sits under the dora's left end and the tiles remaining
+   under its right end, a line lower: the labels span the dora wall's width (both share the
+   panel's 90% scale, so the same tile widths line up). */
 .mahjong-table .mahjong-round-info {
-    align-items: center;
+    width: calc(var(--mahjong-tile-width) * 5 + var(--mahjong-tile-gap) * 4);
+    align-items: flex-start;
+    gap: 0.5em;
+}
+
+.mahjong-table .mahjong-remaining {
+    align-self: flex-end;
 }
 
 /* Each player covers the whole table, laid out as the bottom player (status row and hand

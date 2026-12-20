@@ -150,7 +150,7 @@ class TestTableBlock:
 
         assert '<div class="mahjong-table">' in html
         assert html.count('class="mahjong-player ') == 4
-        assert ">東一局</span>" in html
+        assert ">東一</span>" in html
 
     def test_table_block_error(self):
         html = _format("123m\nshimo.hand: 15")
