@@ -1745,9 +1745,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
     border-radius: 4px;
 }
 
+/* As wide as the notes above it. */
 .mahjong-paifu-result-body {
-    max-width: 32rem;
-    margin: 0.75em auto 0;
+    margin: 0.75em 0 0;
     padding: 0.75em 1em;
     font-size: 0.85em;
     color: var(--mahjong-caption-color);

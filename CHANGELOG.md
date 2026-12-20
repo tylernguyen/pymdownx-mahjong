@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- feat: paifu round results and game summary use the full content width
+
 ## [0.4.2] - 2026-12-15
 
 ### Changed
