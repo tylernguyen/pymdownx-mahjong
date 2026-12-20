@@ -13,7 +13,16 @@ from pymdownx_mahjong.paifu import build_board, render_paifu, replay_game
 from pymdownx_mahjong.renderer import MahjongRenderer
 from pymdownx_mahjong.sprite import TileSprite
 from pymdownx_mahjong.tenhou import parse_paifu_link
-from tests.paifu_logs import ABORT_ROUND, DRAW_ROUND, EXAMPLE_LINK, KAN_ROUND, link_for, make_log, paifu_json
+from tests.paifu_logs import (
+    ABORT_ROUND,
+    DRAW_ROUND,
+    EXAMPLE_LINK,
+    KAN_ROUND,
+    RIICHI_ROUND,
+    link_for,
+    make_log,
+    paifu_json,
+)
 
 NODE = shutil.which("node")
 SCRIPT = Path(__file__).parent.parent / "pymdownx_mahjong" / "js" / "mahjong.js"
@@ -85,6 +94,11 @@ def test_auto_theme_draws_only_the_pages_scheme(scheme):
 def test_kans_and_draws_match(closed_kan_style):
     link = link_for(make_log([KAN_ROUND, DRAW_ROUND, ABORT_ROUND]))
     _assert_same_boards(link, MahjongRenderer(theme="auto", closed_kan_style=closed_kan_style, table_color="teal"))
+
+
+def test_riichi_sticks_match():
+    # Sticks put down this round sit with their players; the one left from before, with the dealer.
+    _assert_same_boards(link_for(make_log([RIICHI_ROUND])), MahjongRenderer(theme="auto"))
 
 
 def test_names_stay_escaped():

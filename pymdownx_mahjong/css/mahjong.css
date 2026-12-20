@@ -456,6 +456,16 @@
     zoom: 0.9;
 }
 
+/* A riichi stick the player has put down: along their side of the center panel, just inside
+   its edge, where no discard row reaches. */
+.mahjong-riichi-stick {
+    position: absolute;
+    top: calc(50% + var(--mahjong-table-panel) / 2 - var(--mahjong-tile-width) * 0.4);
+    left: 50%;
+    display: flex;
+    transform: translate(-50%, -50%);
+}
+
 /* An added kan's upper tile is lifted by the tile depth and pokes above the hand row,
    so keep the same clearance between it and the status row. */
 .mahjong-hand:has(.mahjong-tile-stack) .mahjong-status {
@@ -554,7 +564,8 @@
     align-items: center;
 }
 
-.mahjong-stick svg {
+.mahjong-stick svg,
+.mahjong-riichi-stick svg {
     display: block;
     width: calc(var(--mahjong-tile-width) * 2.75);
     height: auto;
@@ -565,6 +576,7 @@
 /* The status row's zoom can round an SVG's clip area smaller than its box, which cuts off
    the outline, so don't clip the sticks or the round marker. */
 .mahjong-stick svg,
+.mahjong-riichi-stick svg,
 symbol[id^="mj-tenbou-"],
 .mahjong-round-marker svg,
 symbol[id^="mj-marker-"] {
@@ -768,7 +780,8 @@ symbol[id^="mj-marker-"] {
     --mahjong-tile-height: calc(var(--mahjong-tile-width) * 4 / 3);
     --mahjong-table-size: calc(var(--mahjong-tile-width) * 22);
     --mahjong-table-center: calc(var(--mahjong-tile-width) * 6 + var(--mahjong-tile-gap) * 5);
-    --mahjong-table-panel: calc(var(--mahjong-table-center) - var(--mahjong-tile-width) * 0.6);
+    /* The center panel fills the square the discards start from, just clear of them. */
+    --mahjong-table-panel: var(--mahjong-table-center);
     /* Space between each discard pile and the center, which opens up the corners where piles meet. */
     --mahjong-discard-offset: calc(var(--mahjong-tile-width) * 0.15);
     --mahjong-discard-scale: 1;

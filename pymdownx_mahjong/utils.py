@@ -184,6 +184,8 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
         _assign_seat_winds(hand)
 
     _check_score_total(hand)
+    if hand.opponents:
+        _seat_riichi_sticks(hand)
 
     if "remaining" not in options and _has_full_table(hand):
         hand.remaining = _count_remaining(hand)
@@ -192,6 +194,17 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
     parser.validate_table(hand)
 
     return hand, options, notation
+
+
+def _seat_riichi_sticks(hand: Hand) -> None:
+    """On a table, give each player with a riichi tile in their discards one of the riichi sticks
+    on the table, shown in their status row as the paifu viewer shows it; the rest (left from
+    earlier rounds) stay with the dealer."""
+    players = [hand, *hand.opponents.values()]
+    for player in players:
+        if hand.riichi and any(tile.is_rotated for tile in player.discards):
+            player.riichi_stick = True
+            hand.riichi -= 1
 
 
 def _parse_opponent_hand(notation: str, parser: MahjongParser) -> Hand:

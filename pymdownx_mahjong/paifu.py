@@ -96,7 +96,11 @@ def build_board(
     board.opponents = {position: hands[(pov + i) % PLAYERS] for i, position in enumerate(OPPONENT_SEATS, 1)}
     board.dora_indicators = [_tile(notation) for notation in step.dora]
     board.ura_indicators = [_tile(notation) for notation in step.ura]
-    board.riichi = step.riichi
+    # Each riichi stick put down this round sits with its player; those left from earlier rounds,
+    # with the dealer.
+    for seat in step.declared:
+        hands[seat].riichi_stick = True
+    board.riichi = step.riichi - len(step.declared)
     board.honba = rnd.honba
     board.round_wind = rnd.wind
     board.round_number = rnd.number
@@ -142,6 +146,7 @@ def _serialize_step(step: PaifuStep, result_html: str) -> dict[str, Any]:
         "t": step.kind,
         "s": seats,
         "k": step.riichi,
+        "rd": list(step.declared),
         "o": list(step.dora),
         "r": step.remaining,
     }

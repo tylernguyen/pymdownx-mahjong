@@ -874,3 +874,30 @@ class TestScoreTotal:
             "Scores don't add up: 98900 in scores + 1000 in riichi sticks = 99900, "
             "expected 100000 (4 x starting_score 25000)"
         )
+
+
+class TestTableRiichiSticks:
+    def test_a_riichi_discard_takes_a_stick_from_the_table(self):
+        # Two sticks on the table: the kami's riichi stick sits with them; one stays with the dealer.
+        hand, _, _ = parse_hand_block(
+            "hand: 123m456p789s1122z\nseat: east\nriichi: 2\nkami.discards: 1m 2m r3m\n"
+            "shimo.discards: 4p\ntoimen.discards: 5s",
+            MahjongParser(),
+        )
+        assert hand.riichi == 1
+        assert hand.opponents["kami"].riichi_stick
+        assert not hand.riichi_stick
+        assert not hand.opponents["shimo"].riichi_stick
+
+    def test_only_as_many_as_the_table_has(self):
+        hand, _, _ = parse_hand_block(
+            "hand: 123m456p789s1122z\nseat: east\nkami.discards: 1m 2m r3m\nshimo.discards: 4p\ntoimen.discards: 5s",
+            MahjongParser(),
+        )
+        assert hand.riichi == 0
+        assert not hand.opponents["kami"].riichi_stick
+
+    def test_a_single_hand_keeps_its_sticks(self):
+        hand, _, _ = parse_hand_block("123m456p789s1122z\ndiscards: 1m r2m\nriichi: 1", MahjongParser())
+        assert hand.riichi == 1
+        assert not hand.riichi_stick

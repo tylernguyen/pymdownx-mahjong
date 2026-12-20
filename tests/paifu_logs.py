@@ -107,3 +107,11 @@ ABORT_ROUND = [
     [],
     ["九種九牌"],
 ]
+
+
+# East 3 again (one riichi stick left from earlier rounds): seats 2 and 3 declare riichi with the
+# tile they draw, then the round ends in a draw with both tenpai.
+RIICHI_ROUND = [list(entry) for entry in ABORT_ROUND]
+for _seat, _tile in ((2, 47), (3, 11)):
+    RIICHI_ROUND[5 + 3 * _seat], RIICHI_ROUND[6 + 3 * _seat] = [_tile], ["r60"]
+RIICHI_ROUND[-1] = ["流局", [-1500, -1500, 1500, 1500]]

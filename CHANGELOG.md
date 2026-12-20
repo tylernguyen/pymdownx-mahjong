@@ -5,6 +5,7 @@
 ### Changed
 
 - feat: paifu round results and game summary use the full content width
+- feat: riichi sticks sit inside the compass
 - refactor: remove 局 from the round text
 - feat: the dead wall casts one shadow as a whole instead of one per stack
 

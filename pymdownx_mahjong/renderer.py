@@ -72,6 +72,9 @@ _STICKS: Final[tuple[tuple[str, str, str], ...]] = (
     ("honba", "100", "Honba"),
 )
 
+# A riichi stick a player has put down, in the middle of their status row.
+_RIICHI_STICK_HTML: Final = '<span class="mahjong-riichi-stick" role="img" aria-label="Riichi" title="Riichi">{}</span>'
+
 # Accessible names for the players on a table: the bottom player, then the others in turn order.
 _PLAYER_NAMES: Final[dict[str, str]] = {
     "self": "Bottom player",
@@ -332,20 +335,25 @@ class MahjongRenderer:
         standing: bool,
         starting_score: int,
     ) -> list[str]:
-        """Render one player: discards, then the status row (with the riichi and honba sticks
-        from ``sticks`` and the round ``marker``, if given), then the hand, whose face-down
+        """Render one player: discards, their riichi stick if they've put one down (on the
+        center panel's edge), then the status row (with the riichi and honba sticks from
+        ``sticks`` and the round ``marker``, if given), then the hand, whose face-down
         tiles stand up for the other players. The score shows its delta from ``starting_score``
         on hover."""
         sticks = sticks if sticks is not None and (sticks.riichi or sticks.honba) else None
         has_tiles = hand.closed_tiles or hand.melds or hand.draw_tile
         # An inferred wind doesn't earn a player an area of their own.
-        shown = has_tiles or hand.discards or hand.score is not None or hand.name or sticks or marker
+        shown = (
+            has_tiles or hand.discards or hand.score is not None or hand.name or sticks or marker or hand.riichi_stick
+        )
         if hand.seat_wind_inferred and not shown:
             return []
 
         parts: list[str] = []
         if hand.discards:
             parts.extend(self._render_discards(hand.discards, sprite))
+        if hand.riichi_stick:
+            parts.append(_RIICHI_STICK_HTML.format(sprite.use("1000", "tenbou", _STICK_WIDTH, _STICK_HEIGHT)))
 
         if hand.seat_wind or hand.score is not None or hand.name or sticks or marker:
             parts.append('<div class="mahjong-status">')

@@ -121,6 +121,7 @@ class Hand:
     remaining: int | None = None  # tiles left in the wall
     opponents: dict[str, Hand] = field(default_factory=dict)  # keyed by OPPONENT_SEATS
     name: str | None = None  # the player's name, shown beside their seat wind
+    riichi_stick: bool = False  # a riichi stick this player put down, shown in their status row
 
     @property
     def all_tiles(self) -> list[Tile]:

@@ -87,6 +87,9 @@ class PaifuStep:
     last: tuple[int, int] | None = None  # the latest discard: (seat, index in their discards)
     result: PaifuResult | None = None
     ura: tuple[str, ...] = ()  # the tiles under the dora indicators, once a riichi win reveals them
+    # Who put a riichi stick down this round, while it's on the table (of ``riichi``; the rest were
+    # left from earlier rounds).
+    declared: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -227,6 +230,8 @@ class _Replay:
                 last=self.last,
                 result=result,
                 ura=ura,
+                # A win takes every stick off the table.
+                declared=tuple(sorted(self.paid_riichi)) if self.riichi else (),
             )
         )
 

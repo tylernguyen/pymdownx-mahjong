@@ -337,6 +337,12 @@
         var hasScore = hand.score !== null && hand.score !== undefined;
         var parts = [];
         if (hand.discards.length) parts = parts.concat(this.discards(hand.discards));
+        if (hand.riichiStick) {
+            parts.push(
+                '<span class="mahjong-riichi-stick" role="img" aria-label="Riichi" title="Riichi">' +
+                    use("1000", "tenbou", STICK_WIDTH, STICK_HEIGHT) + "</span>"
+            );
+        }
         if (hand.seatWind || hasScore || hand.name || sticks || marker) {
             parts.push('<div class="mahjong-status">');
             if (hand.seatWind || hasScore || hand.name) parts = parts.concat(this.seat(hand, startingScore));
@@ -472,7 +478,13 @@
         });
         board.dora = step.o.map(parseToken);
         board.ura = (step.u || []).map(parseToken);
-        board.riichi = step.k;
+        // Each riichi stick put down this round sits with its player (paifu.build_board); those left
+        // from earlier rounds, with the dealer.
+        var declared = step.rd || [];
+        declared.forEach(function (seat) {
+            hands[seat].riichiStick = true;
+        });
+        board.riichi = step.k - declared.length;
         board.honba = round.h;
         board.roundWind = round.w;
         board.roundNumber = round.n;

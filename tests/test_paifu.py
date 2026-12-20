@@ -26,6 +26,7 @@ from tests.paifu_logs import (
     EXAMPLE_NAMES,
     EXAMPLE_ROMAJI,
     KAN_ROUND,
+    RIICHI_ROUND,
     link_for,
     make_log,
     paifu_data,
@@ -269,6 +270,43 @@ class TestBoard:
         assert not any(tile.is_back for tile in board.closed_tiles)
         assert all(tile.is_back for tile in board.opponents["shimo"].closed_tiles)
         assert board.opponents["shimo"].draw_tile.is_back
+
+    def test_riichi_sticks_sit_with_their_players(self):
+        rnd = replay_game(parse_paifu_link(link_for(make_log([RIICHI_ROUND]))))[0]
+        # At the draw, seat 2 (the dealer) and seat 3 have each put a stick down; one was left
+        # from before. Just before it, seat 3's riichi tile hadn't passed, so theirs wasn't down.
+        assert (rnd.steps[-2].riichi, rnd.steps[-2].declared) == (2, (2,))
+        step = rnd.steps[-1]
+        assert (step.riichi, step.declared) == (3, (2, 3))
+        board = build_board(rnd, step, pov=0)
+
+        assert board.riichi == 1  # with the dealer: just the one left from earlier rounds
+        assert not board.riichi_stick
+        assert [board.opponents[seat].riichi_stick for seat in ("shimo", "toimen", "kami")] == [False, True, True]
+        html = "".join(MahjongRenderer().render_board(board, TileSprite()))
+        assert html.count('class="mahjong-riichi-stick"') == 2
+        assert 'aria-label="Riichi sticks: 1"' in html
+        # Each stick follows its player's discards, on the center panel's edge, not in the status row.
+        for status in re.findall(r'<div class="mahjong-status">.*?</div>', html):
+            assert "mahjong-riichi-stick" not in status
+        assert html.count('</div><span class="mahjong-riichi-stick"') == 2
+
+    def test_no_riichi_sticks_before_they_are_down(self):
+        rnd = replay_game(parse_paifu_link(link_for(make_log([RIICHI_ROUND]))))[0]
+        board = build_board(rnd, rnd.steps[0], pov=0)
+
+        assert board.riichi == 1
+        assert not any(player.riichi_stick for player in board.opponents.values())
+
+    def test_a_win_takes_every_riichi_stick(self, synthetic):
+        # East 1: seat 0 rons seat 3's riichi tile, so its stick never goes down.
+        _, rounds = synthetic
+        end = rounds[0].steps[-1]
+        board = build_board(rounds[0], end, pov=0)
+
+        assert (end.riichi, end.declared) == (0, ())
+        assert board.riichi == 0
+        assert not any(player.riichi_stick for player in [board, *board.opponents.values()])
 
     def test_hands_are_revealed_at_the_result(self, example):
         _, rnd = example
