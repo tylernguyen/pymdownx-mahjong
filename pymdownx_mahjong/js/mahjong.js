@@ -454,9 +454,10 @@
     function boardFromStep(data, roundIndex, stepIndex, pov, openHands) {
         var round = data.rounds[roundIndex];
         var step = round.s[stepIndex];
-        var reveal = openHands || Boolean(step.x);
+        // At a round's end, the players who show their hands there (paifu.shown_seats) show them.
+        var shown = (step.x && step.v) || [];
         var hands = step.s.map(function (view, seat) {
-            var hidden = !reveal && seat !== pov;
+            var hidden = !openHands && seat !== pov && shown.indexOf(seat) < 0;
             var closed = view.h.map(hidden ? backTile : parseToken);
             var draw = view.w ? (hidden ? backTile() : parseToken(view.w)) : null;
             return {

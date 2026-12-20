@@ -12,6 +12,7 @@ from pymdownx_mahjong.paifu import (
     parse_paifu_block,
     render_paifu,
     replay_game,
+    shown_seats,
 )
 from pymdownx_mahjong.parser import MahjongParser, ParseError
 from pymdownx_mahjong.renderer import MahjongRenderer
@@ -308,11 +309,64 @@ class TestBoard:
         assert board.riichi == 0
         assert not any(player.riichi_stick for player in [board, *board.opponents.values()])
 
-    def test_hands_are_revealed_at_the_result(self, example):
+    def test_winner_shows_their_hand_at_the_result(self, example):
+        # Seat 1 (shimo, from seat 0) wins by tsumo; with the others' hands hidden, theirs shows and
+        # the rest stay face-down.
         _, rnd = example
         board = build_board(rnd, rnd.steps[-1], pov=0, open_hands=False)
 
         assert not any(tile.is_back for tile in board.opponents["shimo"].closed_tiles)
+        assert all(tile.is_back for tile in board.opponents["toimen"].closed_tiles)
+        assert all(tile.is_back for tile in board.opponents["kami"].closed_tiles)
+
+    def test_open_hands_show_every_hand_at_the_result(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[-1], pov=0, open_hands=True)
+
+        assert not any(
+            tile.is_back for seat in ("shimo", "toimen", "kami") for tile in board.opponents[seat].closed_tiles
+        )
+
+
+class TestShownSeats:
+    def test_before_the_end_no_one(self, example):
+        _, rnd = example
+        assert shown_seats(rnd.steps[-2]) == ()
+
+    def test_ron_the_winner(self, synthetic):
+        # East 1: seat 0 rons seat 3's riichi tile.
+        _, rounds = synthetic
+        assert shown_seats(rounds[0].steps[-1]) == (0,)
+
+    def test_draw_the_tenpai_players(self, synthetic):
+        # East 2: seats 1 (in riichi) and 2 are paid by the noten seats 0 and 3.
+        _, rounds = synthetic
+        assert shown_seats(rounds[1].steps[-1]) == (1, 2)
+
+    def test_draw_riichi_counts_as_tenpai(self):
+        # Three tenpai: the riichi player's 1000 is cancelled by their stick, so their change is 0.
+        rnd = [*DRAW_ROUND[:-1], ["流局", [-3000, 1000, 1000, 1000]]]
+        end = replay_game(parse_paifu_link(link_for(make_log([rnd]))))[0].steps[-1]
+
+        assert end.result.deltas[1] == 0
+        assert shown_seats(end) == (1, 2, 3)
+
+    def test_nine_terminals_the_caller(self, synthetic):
+        # East 3: the dealer, seat 2, calls it on their draw.
+        _, rounds = synthetic
+        assert shown_seats(rounds[2].steps[-1]) == (2,)
+
+    @pytest.mark.parametrize(
+        ("result", "seats"),
+        [
+            (["四家立直"], (0, 1, 2, 3)),
+            # Three players ron seat 1's riichi tile.
+            (["三家和了"], (0, 2, 3)),
+            (["四風連打"], ()),
+        ],
+    )
+    def test_abortive_draws(self, result, seats):
+        assert shown_seats(_all_riichi(result)) == seats
 
 
 class TestBlockOptions:

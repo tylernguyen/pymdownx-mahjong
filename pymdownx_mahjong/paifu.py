@@ -78,6 +78,38 @@ def seat_hand(rnd: PaifuRound, step: PaifuStep, seat: int, name: str | None = No
     return hand
 
 
+# Results where every player shows their hand: all in tenpai, and an abortive four riichi.
+_ALL_SHOW: Final = ("全員聴牌", "四家立直")
+_TRIPLE_RON: Final = ("三家和了", "三家和")
+
+
+def shown_seats(step: PaifuStep) -> tuple[int, ...]:
+    """The players who show their hands at a round's end, as at the table: a win's winners; at an
+    exhaustive draw, those in tenpai (paid by the rest, or in riichi); at an abortive draw, those it
+    calls for (the nine terminals' caller, every riichi player on the fourth, a triple ron's
+    winners)."""
+    result = step.result
+    if result is None:
+        return ()
+    if result.wins:
+        return tuple(sorted({win.who for win in result.wins}))
+    if result.name in _ALL_SHOW:
+        return tuple(range(PLAYERS))
+    if result.name == "流局":
+        # Tenpai: paid by the noten players, or in riichi (whose stick can cancel that payment out,
+        # as the changes count it).
+        return tuple(
+            seat
+            for seat, (delta, view) in enumerate(zip(result.deltas, step.seats, strict=True))
+            if delta > 0 or any("r" in discard[:-2] for discard in view.discards)
+        )
+    if result.name == "九種九牌":
+        return tuple(seat for seat, view in enumerate(step.seats) if view.draw)
+    if result.name in _TRIPLE_RON and step.last:
+        return tuple(seat for seat in range(PLAYERS) if seat != step.last[0])
+    return ()
+
+
 def build_board(
     rnd: PaifuRound,
     step: PaifuStep,
@@ -86,10 +118,17 @@ def build_board(
     open_hands: bool = True,
     starting_score: int = DEFAULT_STARTING_SCORE,
 ) -> Hand:
-    """The table at a step, seen from seat ``pov``; every hand is revealed at a round's end."""
-    reveal = open_hands or step.result is not None
+    """The table at a step, seen from seat ``pov``: other players' hands face-down unless
+    ``open_hands``, but for those shown at a round's end (shown_seats)."""
+    shown = set(shown_seats(step))
     hands = [
-        seat_hand(rnd, step, seat, names[seat] if names else None, hidden=not reveal and seat != pov)
+        seat_hand(
+            rnd,
+            step,
+            seat,
+            names[seat] if names else None,
+            hidden=not open_hands and seat != pov and seat not in shown,
+        )
         for seat in range(PLAYERS)
     ]
     board = hands[pov]
@@ -160,6 +199,8 @@ def _serialize_step(step: PaifuStep, result_html: str) -> dict[str, Any]:
         # For the timeline: who won, and who dealt in on a ron.
         data["wn"] = [win.who for win in step.result.wins]
         data["di"] = sorted({win.from_seat for win in step.result.wins if win.from_seat != win.who})
+        # Who shows their hand, for when the others' are hidden.
+        data["v"] = list(shown_seats(step))
     return data
 
 
