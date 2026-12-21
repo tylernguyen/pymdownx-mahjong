@@ -451,7 +451,9 @@
     };
 
     /* The table at a step, seen from seat ``pov``: paifu.build_board. */
-    function boardFromStep(data, roundIndex, stepIndex, pov, openHands) {
+    /* The table at a step, seen from seat pov (paifu.build_board): unless tsumogiri is false, its
+       tsumogiri discards are marked. */
+    function boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
         var round = data.rounds[roundIndex];
         var step = round.s[stepIndex];
         // At a round's end, the players who show their hands there (paifu.shown_seats) show them.
@@ -469,7 +471,11 @@
                 melds: view.m.map(function (meld) {
                     return { type: meld.t, source: meld.f, tiles: meld.s.map(parseToken) };
                 }),
-                discards: view.d.map(parseToken),
+                discards: view.d.map(function (token) {
+                    var tile = parseToken(token);
+                    if (tsumogiri === false) tile.tsumogiri = false;
+                    return tile;
+                }),
             };
         });
         var board = hands[pov];
@@ -615,8 +621,8 @@
         return { names: names.join(""), lanes: lanes.join("") };
     }
 
-    function renderStep(data, roundIndex, stepIndex, pov, openHands, scheme) {
-        return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands));
+    function renderStep(data, roundIndex, stepIndex, pov, openHands, scheme, tsumogiri) {
+        return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
     }
 
     /* The viewer: wires a figure's controls to its steps. */
@@ -672,11 +678,13 @@
         this.step = 0;
         this.pov = this.data.pov;
         this.open = this.data.open;
+        this.tsumogiri = this.data.tg !== false;
         this.controls = figure.querySelector(".mahjong-paifu-controls");
         this.roundSelect = figure.querySelector(".mahjong-paifu-round");
         this.slider = figure.querySelector(".mahjong-paifu-slider");
         this.counter = figure.querySelector(".mahjong-paifu-counter");
         this.handsButton = figure.querySelector('[data-paifu="hands"]');
+        this.tsumogiriButton = figure.querySelector('[data-paifu="tsumogiri"]');
         this.result = figure.querySelector(".mahjong-paifu-result");
         this.note = figure.querySelector(".mahjong-paifu-note"); // only when the block has notes
         this.names = figure.querySelector(".mahjong-paifu-names");
@@ -814,6 +822,12 @@
         this.render();
     };
 
+    Viewer.prototype.toggleTsumogiri = function () {
+        this.tsumogiri = !this.tsumogiri;
+        this.tsumogiriButton.setAttribute("aria-pressed", String(this.tsumogiri));
+        this.render();
+    };
+
     /* Go to a link's moment: its round (or the one shown), at its step (from 1, or the first). */
     Viewer.prototype.show = function (moment) {
         var round = this.round;
@@ -905,6 +919,9 @@
             hands: function () {
                 self.toggleHands();
             },
+            tsumogiri: function () {
+                self.toggleTsumogiri();
+            },
             legend: function () {
                 self.toggleLegend();
             },
@@ -974,6 +991,8 @@
             },
             h: actions.hands,
             H: actions.hands,
+            t: actions.tsumogiri,
+            T: actions.tsumogiri,
             "+": function () {
                 self.changeSpeed(1, false);
             },
@@ -1037,7 +1056,9 @@
         this.slider.max = String(this.steps() - 1);
         this.slider.value = String(this.step);
         // Screen readers announce the step and what happened in it, not the slider's 0-based value.
-        this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + step.e);
+        // With tsumogiri hidden, so is a discard's "(tsumogiri)" (replay.py words it so).
+        var event = this.tsumogiri ? step.e : step.e.replace(/ \(tsumogiri\)$/, "");
+        this.slider.setAttribute("aria-valuetext", "Step " + (this.step + 1) + " of " + this.steps() + ": " + event);
         this.renderTimeline();
         this.counter.textContent = this.step + 1 + " / " + this.steps();
         if (step.x) {
@@ -1062,7 +1083,7 @@
     /* Draw the step's table, marking the latest discard. */
     Viewer.prototype.renderTable = function (step) {
         var template = document.createElement("template");
-        template.innerHTML = this.board.render(boardFromStep(this.data, this.round, this.step, this.pov, this.open));
+        template.innerHTML = this.board.render(boardFromStep(this.data, this.round, this.step, this.pov, this.open, this.tsumogiri));
         // Swap the table's contents, not the table: WebKit lays a new one (a size container) out empty
         // first, which shortens the page for a moment and scrolls it up when the viewer is near the end.
         var table = this.figure.querySelector(".mahjong-table");

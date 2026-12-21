@@ -296,6 +296,7 @@ kami.discards:
 | `pov` | `0` <br> tenhou's `tw` | `0`-`3` (`0` is the E1 dealer) <br> player's name (from `names` or the log) |
 | `round` | `E1` or earliest | round shown first, e.g. `E1`, `South 2`, `南二-1` |
 | `open` | `true` | whether other hands are shown/hidden |
+| `tsumogiri` | `true` | whether tsumogiri discards are marked (dimmed) |
 | `title` | the log's title | title for the rendered figure; `""` hides it |
 | `names` | the log's names | for overriding the log' player names, comma-separated in seat order |
 

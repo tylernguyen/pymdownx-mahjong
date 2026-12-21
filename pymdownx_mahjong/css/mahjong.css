@@ -1336,18 +1336,19 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Play in the middle column, centered on the figure, with equal columns either side: the round
-   at the left edge and the backward steps against Play; the forward steps, speed and counter
-   after it, and the hands toggle at the right edge. */
+   at the left edge and the backward steps against Play; the forward steps and speed after it,
+   and the toggles, under the step counter, at the right edge. Bottom-aligned, so the buttons
+   line up with the toggles under the counter. */
 .mahjong-paifu-nav {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    align-items: center;
+    align-items: end;
     gap: 0.4em 0.3em;
 }
 
 .mahjong-paifu-side {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.4em 0.3em;
 }
 
@@ -1360,18 +1361,22 @@ symbol[id^="mj-marker-"] {
     margin-right: auto;
 }
 
-.mahjong-paifu-hands {
+/* The toggles at the right edge, the step counter small and right-aligned above them. */
+.mahjong-paifu-toggles {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.2em 0.3em;
     margin-left: auto;
 }
 
-/* Too narrow for equal columns (they need about 648px at this font size): the step buttons
-   get a row to themselves, Play still in the middle, and below them the round and copy link at
-   the left, the hands toggle at the right, and the speed and counter between. */
-@container mahjong-paifu (max-width: 660px) {
+/* Too narrow for equal columns (they need about 36em, in the controls' font size): the step
+   buttons get a row to themselves, Play still in the middle, and below them the round and copy
+   link at the left, the toggles (under the counter) at the right, and the speed between. */
+@container mahjong-paifu (max-width: 38em) {
     .mahjong-paifu-nav {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         justify-content: center;
     }
 
@@ -1388,9 +1393,8 @@ symbol[id^="mj-marker-"] {
 
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
-    .mahjong-paifu-hands,
-    .mahjong-paifu-link,
-    .mahjong-paifu-counter {
+    .mahjong-paifu-toggles,
+    .mahjong-paifu-link {
         order: 1;
     }
 }
@@ -1411,8 +1415,8 @@ symbol[id^="mj-marker-"] {
     cursor: pointer;
 }
 
-/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed, counter and
-   toggles on the next. */
+/* A phone's width: slimmer buttons keep the steps on one row, and the round, speed and toggles
+   (under the counter) on the next. */
 @container mahjong-paifu (max-width: 360px) {
     .mahjong-paifu-nav {
         gap: 0.4em 0.2em;
@@ -1448,6 +1452,8 @@ symbol[id^="mj-marker-"] {
 /* Toggles hold both icons, showing the one that applies. */
 .mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
 .mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
+.mahjong-paifu-tsumogiri[aria-pressed="true"] .mahjong-paifu-icon-lightbulb-off,
+.mahjong-paifu-tsumogiri[aria-pressed="false"] .mahjong-paifu-icon-lightbulb,
 .mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-hand-off,
 .mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-hand,
 .mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
@@ -1753,8 +1759,11 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 }
 
 .mahjong-paifu-counter {
-    min-width: 7ch;
-    text-align: center;
+    grid-column: 1 / -1;
+    font-size: 0.75em;
+    line-height: 1;
+    white-space: nowrap;
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- feat: paifu tsumogiri toggle
+
 ### Changed
 
 - feat: paifu round results and game summary use the full content width

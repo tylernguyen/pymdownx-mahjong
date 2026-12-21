@@ -328,6 +328,30 @@ class TestBoard:
         )
 
 
+class TestTsumogiri:
+    def test_marked_by_default(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[-2], pov=0)
+
+        assert any(tile.is_tsumogiri for tile in board.discards)
+
+    def test_unmarked_when_hidden(self, example):
+        _, rnd = example
+        board = build_board(rnd, rnd.steps[-2], pov=0, tsumogiri=False)
+
+        players = [board, *board.opponents.values()]
+        assert not any(tile.is_tsumogiri for player in players for tile in player.discards)
+        # Other markers stay: the riichi discard is still turned.
+        assert any(tile.is_rotated for player in players for tile in player.discards)
+
+    def test_block_option(self):
+        html = render_paifu(f"paifu: {EXAMPLE_LINK}\ntsumogiri: false", MahjongRenderer())
+
+        assert 'data-paifu="tsumogiri" aria-pressed="false"' in html
+        assert paifu_data(html)["tg"] is False
+        assert "mahjong-tile-tsumogiri" not in html.split('<div class="mahjong-paifu-controls"')[0]
+
+
 class TestShownSeats:
     def test_before_the_end_no_one(self, example):
         _, rnd = example
@@ -375,12 +399,12 @@ class TestBlockOptions:
 
         assert options.links == ("https://tenhou.net/5/#json={}",)
         # No pov: the viewer starts from a log link's tw seat, or seat 0.
-        assert (options.pov, options.open_hands, options.title) == (None, True, None)
+        assert (options.pov, options.open_hands, options.tsumogiri, options.title) == (None, True, True, None)
 
     def test_all_options(self):
-        options = parse_paifu_block("paifu: x\npov: 渡辺太\nopen: no\ntitle: 'A game'")
+        options = parse_paifu_block("paifu: x\npov: 渡辺太\nopen: no\ntsumogiri: false\ntitle: 'A game'")
 
-        assert (options.pov, options.open_hands, options.title) == ("渡辺太", False, "A game")
+        assert (options.pov, options.open_hands, options.tsumogiri, options.title) == ("渡辺太", False, False, "A game")
 
     def test_indented_option_after_links(self):
         # Indented lines continue paifu:, links with a colon too, but an indented option is an option.
@@ -398,6 +422,7 @@ class TestBlockOptions:
             ("paifu: x\n123m", "Expected 'key: value'"),
             ("paifu: x\npov: 4", "Invalid pov value"),
             ("paifu: x\nopen: maybe", "Invalid open value"),
+            ("paifu: x\ntsumogiri: maybe", "Invalid tsumogiri value"),
             ("paifu: x\nstarting_score: 30000", "Unknown paifu option 'starting_score'"),
             ("paifu: x\nnames: A, B, C", "Invalid names value: expected 4 comma-separated names"),
         ],
@@ -510,7 +535,7 @@ class TestRender:
         assert '<input type="range" class="mahjong-paifu-slider" min="0" max="104" value="0"' in html
         actions = re.findall(r'data-paifu="([a-z-]+)"', html)
         assert actions == [
-            *("link", "first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "hands"),
+            *("link", "first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "tsumogiri", "hands"),
             "legend",
         ]
         # Play in the middle: the round and backward steps before it, the rest after.
@@ -523,11 +548,17 @@ class TestRender:
         ).groups()
         assert start.startswith('<select class="mahjong-paifu-round"')
         assert re.findall(r'data-paifu="([a-z-]+)"', start) == ["link", "first", "prev-draw", "prev"]
-        assert re.findall(r'data-paifu="([a-z-]+)"', end) == ["next", "next-draw", "last", "speed", "hands"]
+        end_actions = ["next", "next-draw", "last", "speed", "tsumogiri", "hands"]
+        assert re.findall(r'data-paifu="([a-z-]+)"', end) == end_actions
         assert (
             'data-paifu="speed" aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>'
-            '<span class="mahjong-paifu-counter">1 / 105</span>'
-            '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
+            '<div class="mahjong-paifu-toggles"><span class="mahjong-paifu-counter">1 / 105</span>'
+            '<button type="button" class="mahjong-paifu-button mahjong-paifu-tsumogiri" data-paifu="tsumogiri" '
+            'aria-pressed="true" aria-label="Show tsumogiri" title="Show tsumogiri">'
+            '<svg class="mahjong-paifu-icon mahjong-paifu-icon-lightbulb"'
+        ) in html
+        assert (
+            '</svg></button><button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
             'aria-pressed="true" aria-label="Show hands" title="Show hands"><svg class="mahjong-paifu-icon '
             'mahjong-paifu-icon-hand"'
         ) in html
@@ -543,6 +574,8 @@ class TestRender:
             "chevron-right",
             "fast-forward",
             "skip-forward",
+            "lightbulb",
+            "lightbulb-off",
             "hand",
             "hand-off",
         ]
@@ -599,6 +632,7 @@ class TestRender:
             0,
             False,
         )
+        assert data["tg"] is True
         assert data["names"] == list(EXAMPLE_NAMES)
         assert data["tiles"]["0m"] == "Red 5 Man"
         rnd = data["rounds"][0]

@@ -13,7 +13,7 @@ from .tenhou import PLAYERS
 from .utils import SEAT_VALUES, parse_bool, read_options, unquote
 
 # Block options a paifu block accepts.
-_OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "title", "names")
+_OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "tsumogiri", "title", "names")
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class PaifuOptions:
     pov: int | str | None = None  # None: the first log link's tw, or seat 0
     round: str | None = None  # the round shown first; None: E1, or the log's first round
     open_hands: bool = True
+    tsumogiri: bool = True  # whether tsumogiri discards are marked (dimmed)
     title: str | None = None
     # By seat; None keeps the log's name.
     names: tuple[str | None, ...] | None = None
@@ -182,6 +183,9 @@ def parse_paifu_block(content: str) -> PaifuOptions:
     open_hands = parse_bool(options.get("open", True))
     if open_hands is None:
         raise ParseError(f"Invalid open value: expected true or false, got {options['open']!r}")
+    tsumogiri = parse_bool(options.get("tsumogiri", True))
+    if tsumogiri is None:
+        raise ParseError(f"Invalid tsumogiri value: expected true or false, got {options['tsumogiri']!r}")
     names = None
     if "names" in options:
         entries = _split_names(options["names"])
@@ -195,6 +199,7 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         links=tuple(links),
         pov=pov,
         open_hands=open_hands,
+        tsumogiri=tsumogiri,
         title=options.get("title"),
         names=names,
         round=options.get("round"),

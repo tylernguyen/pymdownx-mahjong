@@ -117,9 +117,11 @@ def build_board(
     names: tuple[str, ...] | None = None,
     open_hands: bool = True,
     starting_score: int = DEFAULT_STARTING_SCORE,
+    tsumogiri: bool = True,
 ) -> Hand:
     """The table at a step, seen from seat ``pov``: other players' hands face-down unless
-    ``open_hands``, but for those shown at a round's end (shown_seats)."""
+    ``open_hands``, but for those shown at a round's end (shown_seats). Unless ``tsumogiri``,
+    no discard is marked tsumogiri."""
     shown = set(shown_seats(step))
     hands = [
         seat_hand(
@@ -131,6 +133,10 @@ def build_board(
         )
         for seat in range(PLAYERS)
     ]
+    if not tsumogiri:
+        for hand in hands:
+            for tile in hand.discards:
+                tile.is_tsumogiri = False
     board = hands[pov]
     board.opponents = {position: hands[(pov + i) % PLAYERS] for i, position in enumerate(OPPONENT_SEATS, 1)}
     board.dora_indicators = [_tile(notation) for notation in step.dora]
@@ -373,6 +379,7 @@ def render_paifu(
         "pov": pov,
         "round": start,
         "open": options.open_hands,
+        "tg": options.tsumogiri,
         "tiles": {info.asset_name: info.display_name for info in TILE_DATABASE.values()},
         "rounds": [
             {
@@ -400,7 +407,7 @@ def render_paifu(
     }
 
     first_round, first_step = rounds[start], rounds[start].steps[0]
-    board = build_board(first_round, first_step, pov, game.names, options.open_hands, starting_score)
+    board = build_board(first_round, first_step, pov, game.names, options.open_hands, starting_score, options.tsumogiri)
     steps = len(first_round.steps)
 
     label = html.escape(title, quote=True) if title else "Paifu"
@@ -417,7 +424,7 @@ def render_paifu(
         parts.append(f'<div class="mahjong-caption">{html.escape(title, quote=True)}</div>')
     # Above the result panel, so the controls stay put when it appears at a round's end.
     has_notes = any(notes)
-    parts.extend(_render_controls(rounds, start, options.open_hands, steps, has_notes))
+    parts.extend(_render_controls(rounds, start, options, steps, has_notes))
     if has_notes:
         # Below the controls, so they stay put as notes come and go.
         first_note = notes[start].get("0")
@@ -494,6 +501,14 @@ _LUCIDE: Final = {
     "skip-forward": (
         '<path d="M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/>'
     ),
+    "lightbulb": (
+        '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 '
+        '2.5M9 18h6M10 22h4"/>'
+    ),
+    "lightbulb-off": (
+        '<path d="M16.8 11.2c.8-.9 1.2-2 1.2-3.2a6 6 0 0 0-9.3-5M2 2l20 20M6.3 6.3a4.67 4.67 0 0 0 1.2 5.2c.7.7 '
+        '1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>'
+    ),
     "hand": _HAND,
     # Lucide has no hand-off: it's hand with lightbulb-off's slash, cut the way Lucide cuts its off
     # icons: strokes stop 4 units short of the slash above it, and meet it below.
@@ -518,14 +533,16 @@ def _icon(name: str) -> str:
     )
 
 
-def _render_controls(rounds: list[PaifuRound], start: int, open_hands: bool, steps: int, has_notes: bool) -> list[str]:
+def _render_controls(
+    rounds: list[PaifuRound], start: int, options: PaifuOptions, steps: int, has_notes: bool
+) -> list[str]:
     """The viewer's controls, hidden until mahjong.js wires them up. The POV is picked by clicking
     a player's name (on the timeline, or the board's seats), so there's no separate control for it."""
     round_options = "".join(
         f'<option value="{i}"{" selected" if i == start else ""}>{html.escape(rnd.label)}</option>'
         for i, rnd in enumerate(rounds)
     )
-    pressed = "true" if open_hands else "false"
+    pressed = "true" if options.open_hands else "false"
     buttons = (
         ("first", "First step", "skip-back"),
         ("prev-draw", "Previous Draw", "rewind"),
@@ -543,7 +560,8 @@ def _render_controls(rounds: list[PaifuRound], start: int, open_hands: bool, ste
         '<div class="mahjong-paifu-controls" hidden>',
         '<div class="mahjong-paifu-nav">',
         # Play in the middle, centered on the figure. Before it: the round and copy link (at the left
-        # edge) and the backward steps; after it: the forward steps, speed, counter and hands toggle (at the right).
+        # edge) and the backward steps; after it: the forward steps, speed, and the tsumogiri and hands
+        # toggles under the step counter (at the right).
         '<div class="mahjong-paifu-side mahjong-paifu-side-start">',
         f'<select class="mahjong-paifu-round" aria-label="Round" lang="ja">{round_options}</select>',
         # Copies a link to the step shown; mahjong.js shows the check once it's copied.
@@ -564,10 +582,17 @@ def _render_controls(rounds: list[PaifuRound], start: int, open_hands: bool, ste
         # Each click steps to the next speed; mahjong.js holds the list.
         '<button type="button" class="mahjong-paifu-button mahjong-paifu-speed" data-paifu="speed" '
         'aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>',
+        # The toggles, with the step counter small above them.
+        '<div class="mahjong-paifu-toggles">',
         f'<span class="mahjong-paifu-counter">1 / {steps}</span>',
+        # Marks tsumogiri discards (dimmed), or not.
+        '<button type="button" class="mahjong-paifu-button mahjong-paifu-tsumogiri" data-paifu="tsumogiri" '
+        f'aria-pressed="{str(options.tsumogiri).lower()}" aria-label="Show tsumogiri" title="Show tsumogiri">'
+        f"{_icon('lightbulb')}{_icon('lightbulb-off')}</button>",
         '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
         f'aria-pressed="{pressed}" aria-label="Show hands" title="Show hands">'
         f"{_icon('hand')}{_icon('hand-off')}</button>",
+        "</div>",
         "</div>",
         "</div>",
         # A lane per player, filled in by mahjong.js, above the slider that scrubs through them.

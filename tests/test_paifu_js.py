@@ -45,13 +45,15 @@ def _node(expression, payload):
     return json.loads(result.stdout)
 
 
-def _render_js(data, cases):
+def _render_js(data, cases, tsumogiri=True):
     """Each case's board ([round, step, pov, open]), drawn by mahjong.js."""
-    expression = "input.cases.map(([r, s, pov, open]) => viewer.renderStep(input.data, r, s, pov, open))"
-    return _node(expression, {"data": data, "cases": cases})
+    expression = (
+        "input.cases.map(([r, s, pov, open]) => viewer.renderStep(input.data, r, s, pov, open, null, input.tsumogiri))"
+    )
+    return _node(expression, {"data": data, "cases": cases, "tsumogiri": tsumogiri})
 
 
-def _assert_same_boards(link, renderer, steps_per_round=None):
+def _assert_same_boards(link, renderer, steps_per_round=None, tsumogiri=True):
     game = parse_paifu_link(link)
     rounds = replay_game(game)
     data = paifu_json(render_paifu(f"paifu: {link}", renderer, TileSprite()))
@@ -63,15 +65,19 @@ def _assert_same_boards(link, renderer, steps_per_round=None):
         for pov in range(4)
         for open_hands in (True, False)
     ]
-    boards = _render_js(data, cases)
+    boards = _render_js(data, cases, tsumogiri)
     for (r, s, pov, open_hands), js in zip(cases, boards, strict=True):
-        board = build_board(rounds[r], rounds[r].steps[s], pov, game.names, open_hands)
+        board = build_board(rounds[r], rounds[r].steps[s], pov, game.names, open_hands, tsumogiri=tsumogiri)
         assert js == "".join(renderer.render_board(board, TileSprite())), (r, s, pov, open_hands)
 
 
 @pytest.mark.parametrize("theme", ["auto", "light", "dark"])
 def test_example_matches(theme):
     _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme), steps_per_round=(0, 1, 41, 62, 63, 64, 103, 104))
+
+
+def test_hidden_tsumogiri_matches():
+    _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme="auto"), steps_per_round=(41, 103), tsumogiri=False)
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
