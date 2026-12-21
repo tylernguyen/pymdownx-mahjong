@@ -470,6 +470,11 @@ def _timeline_legend(has_notes: bool) -> str:
 # The controls' icons, from Lucide (https://lucide.dev): ISC licensed, with chevron-left and
 # chevron-right from Feather (MIT). See assets/README.md. Each is the SVG's inner markup, drawn on
 # a 24x24 grid with 2px round strokes (mahjong.css sets the stroke).
+_HAND: Final = (
+    '<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2 2 2 0 '
+    '0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 '
+    '2.83-2.82L7 15"/>'
+)
 _LUCIDE: Final = {
     "skip-back": (
         '<path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432zM3 20V4"/>'
@@ -489,14 +494,13 @@ _LUCIDE: Final = {
     "skip-forward": (
         '<path d="M21 4v16M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/>'
     ),
-    "eye": (
-        '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 '
-        '1-19.876 0"/><circle cx="12" cy="12" r="3"/>'
-    ),
-    "eye-off": (
-        '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 '
-        '2.49M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 '
-        '1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20"/>'
+    "hand": _HAND,
+    # Lucide has no hand-off: it's hand with lightbulb-off's slash, cut the way Lucide cuts its off
+    # icons: strokes stop 4 units short of the slash above it, and meet it below.
+    "hand-off": (
+        '<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2M14 8.4V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2M6 6v8"/><path d="M18 8a2 '
+        '2 0 1 1 4 0v6a8 8 0 0 1-.28 2.11"/><path d="M19.66 19.66a8 8 0 0 1-5.66 2.34h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6'
+        '-3.6a2 2 0 0 1 2.83-2.82L7 15M2 2l20 20"/>'
     ),
     "link": (
         '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 '
@@ -563,7 +567,7 @@ def _render_controls(rounds: list[PaifuRound], start: int, open_hands: bool, ste
         f'<span class="mahjong-paifu-counter">1 / {steps}</span>',
         '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
         f'aria-pressed="{pressed}" aria-label="Show hands" title="Show hands">'
-        f"{_icon('eye')}{_icon('eye-off')}</button>",
+        f"{_icon('hand')}{_icon('hand-off')}</button>",
         "</div>",
         "</div>",
         # A lane per player, filled in by mahjong.js, above the slider that scrubs through them.

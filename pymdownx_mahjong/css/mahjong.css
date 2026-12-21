@@ -1448,8 +1448,8 @@ symbol[id^="mj-marker-"] {
 /* Toggles hold both icons, showing the one that applies. */
 .mahjong-paifu-play:not(.is-playing) .mahjong-paifu-icon-pause,
 .mahjong-paifu-play.is-playing .mahjong-paifu-icon-play,
-.mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-eye-off,
-.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-eye,
+.mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-hand-off,
+.mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-hand,
 .mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
 .mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
     display: none;

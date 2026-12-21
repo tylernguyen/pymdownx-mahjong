@@ -529,7 +529,7 @@ class TestRender:
             '<span class="mahjong-paifu-counter">1 / 105</span>'
             '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
             'aria-pressed="true" aria-label="Show hands" title="Show hands"><svg class="mahjong-paifu-icon '
-            'mahjong-paifu-icon-eye"'
+            'mahjong-paifu-icon-hand"'
         ) in html
         # Each button's Lucide icon, in order; the toggles hold both of theirs.
         assert re.findall(r'class="mahjong-paifu-icon mahjong-paifu-icon-([a-z-]+)"', html) == [
@@ -543,8 +543,8 @@ class TestRender:
             "chevron-right",
             "fast-forward",
             "skip-forward",
-            "eye",
-            "eye-off",
+            "hand",
+            "hand-off",
         ]
         assert 'data-paifu="link" aria-label="Copy a link to this step"' in html
         assert "\ufe0e" not in html
