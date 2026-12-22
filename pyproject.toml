@@ -45,6 +45,9 @@ dev = [
     "ruff>=0.9.0",
     "mypy>=1.14",
 ]
+docs = [
+    "zensical>=0.1.7",
+]
 
 [project.urls]
 Homepage = "https://pymdownx-mahjong.tylernguyen.codes/"
