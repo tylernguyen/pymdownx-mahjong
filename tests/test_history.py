@@ -614,7 +614,8 @@ class TestRender:
         # Just the link and when it was fetched, with no "Data:" in front.
         assert re.search(
             r'<div class="mahjong-history-source"><a href="https://nodocchi\.moe/tenhoulog/#!&amp;name=nguyen"'
-            r' target="_blank" rel="noopener">nodocchi\.moe</a> · fetched \d{4}-\d\d-\d\d \d\d:\d\d UTC</div>',
+            r' target="_blank" rel="noopener">nodocchi\.moe<svg class="mahjong-history-external" [^>]*>'
+            r'<path d="M7 7h10v10M7 17 17 7"/></svg></a> · fetched \d{4}-\d\d-\d\d \d\d:\d\d UTC</div>',
             html,
         )
         assert "Data:" not in html

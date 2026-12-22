@@ -2431,6 +2431,14 @@ a.mahjong-history-game {
     text-align: right;
 }
 
+/* The arrow after the link out to nodocchi.moe, sized to the text. */
+.mahjong-history-external {
+    width: 1em;
+    height: 1em;
+    margin-left: 0.1em;
+    vertical-align: -0.125em;
+}
+
 /* The estimated rank: a line through the ladder, over a box for each stretch at one rank (its zero
    to its target), with a dashed line at the rank's starting points. */
 .mahjong-history-rank {

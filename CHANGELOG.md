@@ -9,6 +9,7 @@
 ### Changed
 
 - chore(deps): lockfile upgraded; pymdown-extensions 14 on Python 3.11.5+
+- feat: tenhou chart's nodocchi.moe link gets an external-link arrow
 
 ## [0.5.0] - 2026-12-21
 

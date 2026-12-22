@@ -44,6 +44,12 @@ MAX_RECENT: Final = 100
 # The chart's viewBox, which scales to the content's width, and its plot's margins: room on the
 # left for the placement axis, on the right for the score axis.
 _CHART_WIDTH: Final = 720
+# Lucide's arrow-up-right, after the link out to nodocchi.moe.
+_EXTERNAL_ICON: Final = (
+    '<svg class="mahjong-history-external" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M7 7h10v10M7 17 17 7"/></svg>'
+)
 _CHART_HEIGHT: Final = 190
 _CHART_LEFT: Final = 44
 _CHART_RIGHT: Final = 40
@@ -887,7 +893,8 @@ def render_history(content: str, now: datetime | None = None) -> str:
         else f"fetched {fetched.strftime('%Y-%m-%d %H:%M UTC')}"
     )
     parts.append(
-        f'<div class="mahjong-history-source"><a href="{profile}" target="_blank" rel="noopener">nodocchi.moe</a>'
+        f'<div class="mahjong-history-source"><a href="{profile}" target="_blank" rel="noopener">nodocchi.moe'
+        f"{_EXTERNAL_ICON}</a>"
         f" · {when}</div>"
     )
     parts.append("</div>")
