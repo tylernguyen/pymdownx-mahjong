@@ -9,6 +9,7 @@ from html import escape
 from typing import Any
 
 from .extension import MahjongExtension
+from .history import is_history_block, render_history
 from .paifu import is_paifu_block, render_paifu
 from .parser import MahjongParser, ParseError
 from .renderer import MahjongRenderer
@@ -75,6 +76,12 @@ def superfences_formatter(
     parser = _state.parser
     ext = _find_extension(md)
     renderer = ext.renderer if ext else _state.renderer
+
+    if is_history_block(source):
+        try:
+            return render_history(source)
+        except ParseError as e:
+            return _error_block(str(e))
 
     if is_paifu_block(source):
         try:

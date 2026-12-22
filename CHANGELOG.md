@@ -4,6 +4,7 @@
 
 ### Added
 
+- feat: tenhou charts, fetches from nodocchi.moe
 - feat: paifu tsumogiri toggle
 
 ### Changed
