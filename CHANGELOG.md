@@ -11,6 +11,7 @@
 - chore(deps): lockfile upgraded; pymdown-extensions 14 on Python 3.11.5+
 - feat: tenhou chart's nodocchi.moe link gets an external-link arrow
 - feat: match self's and toimen's discard pile spacing to kami's and shimo's
+- feat: more natural appearance for face-down tiles, particularly for kami and shimo
 
 ### Fixed
 
