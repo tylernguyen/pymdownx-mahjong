@@ -1,6 +1,4 @@
-import io
 import re
-import urllib.error
 from pathlib import Path
 
 import pytest
@@ -11,6 +9,7 @@ from pymdownx_mahjong.paifu import render_paifu, replay_game
 from pymdownx_mahjong.parser import ParseError
 from pymdownx_mahjong.renderer import MahjongRenderer
 from pymdownx_mahjong.tenhou import _parse_game, parse_call, parse_paifu_link
+from tests.helpers import fail, serve
 
 # A tenhou hanchan (players renamed A-D): ten rounds with calls, riichi, a dealer's tsumo, a
 # nine-terminals abort and an exhaustive draw.
@@ -24,25 +23,10 @@ def data():
     return mjlog_to_json(MJLOG, LOG_ID)
 
 
-class _Response(io.BytesIO):
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-
 @pytest.fixture
 def tenhou(monkeypatch):
     """Serve the fixture log for any request, counting them."""
-    requests = []
-
-    def urlopen(request, timeout):
-        requests.append(request)
-        return _Response(MJLOG.encode())
-
-    monkeypatch.setattr(mjlog.urllib.request, "urlopen", urlopen)
-    return requests
+    return serve(monkeypatch, MJLOG.encode())
 
 
 def _xml(*events, go_type=137):
@@ -309,19 +293,13 @@ class TestFetch:
         assert (mjlog.CACHE_DIR / f"{LOG_ID}.xml").read_text(encoding="utf-8") == MJLOG
 
     def test_network_error(self, monkeypatch):
-        def urlopen(request, timeout):
-            raise urllib.error.URLError("offline")
-
-        monkeypatch.setattr(mjlog.urllib.request, "urlopen", urlopen)
+        fail(monkeypatch)
 
         with pytest.raises(ParseError, match=f"Couldn't fetch tenhou log {LOG_ID}.*paste its #json= link"):
             fetch_log(LOG_ID)
 
     def test_cut_off_response(self, monkeypatch):
-        def urlopen(request, timeout):
-            raise mjlog.http.client.IncompleteRead(b"<mjloggm")
-
-        monkeypatch.setattr(mjlog.urllib.request, "urlopen", urlopen)
+        fail(monkeypatch, mjlog.http.client.IncompleteRead(b"<mjloggm"))
 
         with pytest.raises(ParseError, match=f"Couldn't fetch tenhou log {LOG_ID}"):
             fetch_log(LOG_ID)
@@ -342,7 +320,7 @@ class TestFetch:
         assert len(tenhou) == 2
 
     def test_unknown_log(self, monkeypatch):
-        monkeypatch.setattr(mjlog.urllib.request, "urlopen", lambda request, timeout: _Response(b""))
+        serve(monkeypatch, b"")
 
         with pytest.raises(ParseError, match=f"Tenhou has no log {LOG_ID}"):
             fetch_log(LOG_ID)

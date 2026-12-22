@@ -15,6 +15,7 @@ from pymdownx_mahjong.superfences import (
     superfences_formatter,
     superfences_validator,
 )
+from tests.helpers import superfences_md
 from tests.paifu_logs import EXAMPLE_LINK
 
 
@@ -171,14 +172,7 @@ class TestPaifuBlock:
         assert 'class="mahjong-sprite"' in html
 
     def test_paifu_block_uses_the_extensions_config(self):
-        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
-        md = markdown.Markdown(
-            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
-            extension_configs={
-                "pymdownx_mahjong": {"theme": "dark", "closed_kan_style": "inner"},
-                "pymdownx.superfences": config,
-            },
-        )
+        md = superfences_md(theme="dark", closed_kan_style="inner")
         out = md.convert(f"```mahjong\npaifu: {EXAMPLE_LINK}\n```\n\n```mahjong\n1m\n```")
 
         assert '"theme":"dark","kan":"inner"' in out
@@ -189,11 +183,7 @@ class TestPaifuBlock:
         assert '<symbol id="mj-tenbou-1000"' in out
 
     def test_paifu_notes_render_inline_markdown(self):
-        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
-        md = markdown.Markdown(
-            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
-            extension_configs={"pymdownx.superfences": config},
-        )
+        md = superfences_md()
         source = (
             f"```mahjong\npaifu: {EXAMPLE_LINK}\n---\n"
             "63: Sasaki **riichis** on :6m:, see [the rules](https://example.com) \\*really\\*\n```"
@@ -219,11 +209,7 @@ class TestPaifuBlock:
                 for link in root.iter("a"):
                     link.set("href", link.get("href").replace(".md", "/"))
 
-        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
-        md = markdown.Markdown(
-            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
-            extension_configs={"pymdownx.superfences": config},
-        )
+        md = superfences_md()
         md.treeprocessors.register(RelPath(md), "relpath", 0)
         out = md.convert(f"```mahjong\npaifu: {EXAMPLE_LINK}\n---\n63: See [the rules](rules.md).\n```")
 

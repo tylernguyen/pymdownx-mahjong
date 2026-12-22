@@ -14,6 +14,7 @@
 - refactor: remove 局 from the round text
 - feat: the dead wall casts one shadow as a whole instead of one per stack
 - feat: paifu hands toggle uses a hand icon
+- test: shared network/superfences helpers; strict pytest config, warnings are errors
 
 ## [0.4.2] - 2026-12-15
 

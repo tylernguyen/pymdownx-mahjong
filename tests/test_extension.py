@@ -5,6 +5,7 @@ import pytest
 from markdown.treeprocessors import Treeprocessor
 
 from pymdownx_mahjong import MahjongExtension, makeExtension, superfences_formatter, superfences_validator
+from tests.helpers import superfences_md
 
 
 @pytest.fixture
@@ -188,11 +189,7 @@ class TestMahjongExtension:
 
 class TestPageSprite:
     def _md(self):
-        config = {"custom_fences": [{"name": "mahjong", "class": "mahjong", "format": superfences_formatter}]}
-        return markdown.Markdown(
-            extensions=["pymdownx_mahjong", "pymdownx.superfences"],
-            extension_configs={"pymdownx_mahjong": {"theme": "light"}, "pymdownx.superfences": config},
-        )
+        return superfences_md(theme="light")
 
     def test_symbols_emitted_once_per_page(self):
         md = self._md()
