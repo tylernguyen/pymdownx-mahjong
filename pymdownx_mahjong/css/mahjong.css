@@ -1295,6 +1295,22 @@ symbol[id^="mj-marker-"] {
     top: calc((var(--mahjong-tile-height) - var(--mahjong-tile-width)) / 2);
 }
 
+/* Rows sit as close as kamicha's and shimocha's: a row's edge tucks under the row nearer the
+   viewer, instead of keeping room of its own. The bottom player's later rows are nearer, and
+   paint on top by source order; the room under the last row stays, clear of the status row.
+   Toimen's edges point at its previous row, which keeps room only next to the center. */
+.mahjong-player-self .mahjong-discard-row:not(:last-child) .mahjong-tile {
+    margin-bottom: 0;
+}
+
+.mahjong-player-self .mahjong-discard-row:not(:last-child) .mahjong-tile-rotated {
+    top: calc((var(--mahjong-tile-height) - var(--mahjong-tile-width)) / 2);
+}
+
+.mahjong-player-toimen .mahjong-discard-row:not(:first-child) .mahjong-tile {
+    margin-top: 0;
+}
+
 /* Toimen's edges face the previous row, which is nearer the viewer, so earlier rows paint on top. */
 .mahjong-player-toimen .mahjong-discard-row {
     position: relative;
