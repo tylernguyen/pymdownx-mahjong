@@ -6,6 +6,7 @@
 
 - feat: tenhou charts, fetches from nodocchi.moe
 - feat: paifu tsumogiri toggle
+- docs: add colophon.md
 
 ### Changed
 

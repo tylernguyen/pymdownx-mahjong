@@ -12,6 +12,7 @@ nav = [
     {"README" = "index.md" },
     "changelog.md",
     "license.md",
+    "colophon.md",
 ]
 
 extra_css = [
@@ -42,6 +43,7 @@ features = [
     "navigation.tracking",
     "search.highlight",
     "toc.follow",
+    #"toc.integrate",
 ]
 
 [project.theme.icon]
