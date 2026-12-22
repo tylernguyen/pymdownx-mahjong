@@ -21,14 +21,16 @@ PyMdown Mahjong is designed and tested, primarily, for Zensical.
 ## Platforms
 
 - :simple-refinedgithub:{ .refinedgithub } [GitHub :lucide-arrow-up-right:](https://github.com/)
+
+GitHub hosts the source code. GitHub Actions builds/publishes the PyPI package, as wel as the documentation.
+
 - :simple-forgejo:{ .forgejo } [Forgejo :lucide-arrow-up-right:](https://forgejo.org/)
   [:lucide-container:](https://codeberg.org/forgejo/-/packages/container/forgejo/versions){ .extra title=Container}
-- :simple-cloudflarepages:{ .cloudflarepages } [Cloudflare Pages :lucide-arrow-up-right:](https://pages.cloudflare.com/)
-  [:lucide-hat-glasses:](https://www.cloudflare.com/privacypolicy/){ .extra title="Privacy Policy" }
-
-GitHub hosts the source code. GitHub Actions builds/publishes the PyPI package, as wel as the documentations.
 
 Forgejo hosts a [mirror :lucide-arrow-up-right:](https://tylernguyen.codes/tylernguyen/pymdownx-mahjong) of the source code.
+
+- :simple-cloudflarepages:{ .cloudflarepages } [Cloudflare Pages :lucide-arrow-up-right:](https://pages.cloudflare.com/)
+  [:lucide-hat-glasses:](https://www.cloudflare.com/privacypolicy/){ .extra title="Privacy Policy" }
 
 Cloudflare Pages hosts the documentation.
 
