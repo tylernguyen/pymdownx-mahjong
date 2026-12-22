@@ -9,6 +9,7 @@ from pymdownx_mahjong import nodocchi
 from pymdownx_mahjong.history import (
     HistoryOptions,
     _compare,
+    _text_width,
     filter_games,
     is_history_block,
     parse_history_block,
@@ -1025,6 +1026,18 @@ class TestRank:
         # The window's 17 games are the ladder's 17th to 33rd, and there's room to number each.
         ladder = _ladder(render_history("tenhou-user: nguyen\nrank-history:\ndate-start: 2026-12-09", now=NOW))
         assert _game_numbers(ladder) == [str(n) for n in range(17, 34)]
+
+    @pytest.mark.parametrize(
+        ("line", "css", "least"),
+        [
+            # The widest Chrome draws them at 12px in Inter, system-ui, Helvetica, Arial, Avenir or Times.
+            ("2026-12-17 21:08 UTC", "mahjong-history-tip-when", 129.2),
+            ("3-kyu · 60 / 100", "mahjong-history-tip-result", 95.3),
+            ("Ippan (一般) · Hanchan", "", 129.2),
+        ],
+    )
+    def test_hover_boxes_fit_their_text(self, line, css, least):
+        assert _text_width(line, css) >= least
 
     def test_long_ladders_hover_by_day(self):
         # 120 3rds (no points, so no rank changes) over 3 days: past the most games charted, so a

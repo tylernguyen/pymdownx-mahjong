@@ -73,11 +73,22 @@ _MONTHS: Final = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
 _DOT_RADIUS: Final = (0.2, 1.5, 6.0)
 _BAR_WIDTH: Final = (0.6, 1.0, 40.0)
 # A game's hover box: its size, its lines' height, and its gap from the game's dot.
-# A hover box's text: about how wide a character is (a wide one, as in 上級, takes a full em), and
-# how much wider bold text runs.
-_TIP_CHARACTER: Final = 5.8
-_TIP_WIDE_CHARACTER: Final = 12
-_TIP_BOLD: Final = 1.07
+# A hover box's text, in the chart's 12px font: how wide each character can run, in em, as the
+# widest of the common page fonts (Inter, system-ui, Helvetica, Arial, Roboto, Avenir, Times) draw
+# it, so the box fits the text whichever one the page uses. Characters not listed run 0.65 em
+# (digits, most lowercase); wide ones, as in 上級, 1.05 em. Bold text runs a little wider.
+_TIP_FONT_SIZE: Final = 12
+_TIP_EM: Final = {
+    **dict.fromkeys(" ',.:;!|·Iijl", 0.35),
+    **dict.fromkeys("()/[\\]frt", 0.45),
+    **dict.fromkeys('"-`{}*ksx', 0.55),
+    **dict.fromkeys("ABCEHKPRSUVXYZ+<=>^~", 0.75),
+    **dict.fromkeys("&DGNOQw", 0.85),
+    **dict.fromkeys("%@mMW", 1.05),
+}
+_TIP_EM_DEFAULT: Final = 0.65
+_TIP_EM_WIDE: Final = 1.05
+_TIP_BOLD: Final = 1.08
 _TIP_LINE: Final = 17
 _TIP_PADDING: Final = 8
 _TIP_GAP: Final = 12
@@ -432,10 +443,11 @@ def _bounded(space: float, bounds: tuple[float, float, float]) -> float:
 def _text_width(markup: str, css: str) -> float:
     """About how wide a hover box's line (markup) runs, so the box fits it."""
     text = unescape(re.sub(r"<[^>]+>", "", markup))
-    width = sum(
-        _TIP_WIDE_CHARACTER if unicodedata.east_asian_width(character) in "WF" else _TIP_CHARACTER for character in text
+    em = sum(
+        _TIP_EM_WIDE if unicodedata.east_asian_width(character) in "WF" else _TIP_EM.get(character, _TIP_EM_DEFAULT)
+        for character in text
     )
-    return width * _TIP_BOLD if "result" in css else width
+    return em * _TIP_FONT_SIZE * (_TIP_BOLD if "result" in css else 1)
 
 
 def _hover(
