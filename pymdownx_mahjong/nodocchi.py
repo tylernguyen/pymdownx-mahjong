@@ -16,7 +16,6 @@ import hashlib
 import http.client
 import json
 import math
-import os
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +26,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from .parser import ParseError
+from .utils import write_cache
 
 _URL: Final = "https://nodocchi.moe/api/listuser.php?name={}"
 # Where fetched histories are kept, under the directory the docs are built from (None: not kept).
@@ -180,20 +180,6 @@ def _read_cache(path: Path, name: str) -> tuple[list[Game], float] | None:
     return games, stat.st_mtime
 
 
-def _write_cache(path: Path, text: str) -> None:
-    """Cache a history, whole or not at all: it's written beside the cache file, then moved over it,
-    so a build that stops partway, or another reading it meanwhile, never sees half a file."""
-    partial = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        partial.write_text(text, encoding="utf-8")
-        os.replace(partial, path)
-    except OSError:
-        with contextlib.suppress(OSError):
-            partial.unlink(missing_ok=True)
-        # A read-only build still works; it just fetches again next time.
-
-
 def _download(name: str) -> str:
     """nodocchi.moe's response for ``name``, checked to be JSON.
 
@@ -240,7 +226,7 @@ def fetch_history(name: str) -> tuple[list[Game], datetime]:
             return games, datetime.fromtimestamp(fetched, UTC)
         raise
     if cached:
-        _write_cache(cached, text)
+        write_cache(cached, text)
     return parse_history(json.loads(text), name), datetime.now(UTC)
 
 
@@ -262,5 +248,5 @@ def history_until(name: str, until: date, today: date) -> tuple[list[Game], date
     games = [game for game in history if game.start.date() <= until]
     if path:
         snapshot = {"name": name, "until": until.isoformat(), "list": [_snapshot_entry(game, name) for game in games]}
-        _write_cache(path, json.dumps(snapshot, ensure_ascii=False, indent=1))
+        write_cache(path, json.dumps(snapshot, ensure_ascii=False, indent=1))
     return games, fetched

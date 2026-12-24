@@ -192,6 +192,9 @@ class _Replay:
         self.seats = [_Seat(closed=list(rnd.haipai[seat]), score=rnd.scores[seat]) for seat in range(PLAYERS)]
         self.riichi = rnd.riichi_sticks
         self.revealed = 1  # dora indicators showing
+        # Open kans' dora indicators still to show: a daiminkan's or kakan's shows after the kan
+        # player's discard (an ankan's at once), so a rinshan win on one doesn't count it.
+        self.pending_dora = 0
         self.remaining = MAX_REMAINING
         self.last: tuple[int, int] | None = None
         self.last_tile: int | None = None
@@ -250,6 +253,12 @@ class _Replay:
             for seat in range(PLAYERS)
         )
 
+    def reveal_dora(self) -> None:
+        """Turn up any open kans' dora indicators still to show."""
+        for _ in range(self.pending_dora):
+            self.revealed = min(self.revealed + 1, MAX_DORA_INDICATORS, max(len(self.round.dora), 1))
+        self.pending_dora = 0
+
     def pay_riichi(self) -> None:
         """The riichi stick goes on the table once the riichi tile passes without a ron."""
         if self.pending_riichi is not None:
@@ -278,7 +287,6 @@ class _Replay:
                 source = ""
                 self.rinshan = rinshan
                 if rinshan:
-                    self.revealed = min(self.revealed + 1, MAX_DORA_INDICATORS, max(len(self.round.dora), 1))
                     rinshan = False
                     source = " from the dead wall"
                 self.snapshot("draw", f"{self.name(turn)} draws {_tile_name_of(take)}{source}", turn)
@@ -340,6 +348,7 @@ class _Replay:
         self.last = (turn, len(seat.discards) - 1)
         self.last_tile = code
         self.rinshan = self.kakan = False
+        self.reveal_dora()
         self.ippatsu.discard(turn)
         if riichi:
             self.pending_riichi = turn
@@ -382,6 +391,8 @@ class _Replay:
         for code in call.own_tiles:
             seat.take(code, f"{self.where}: {self.name(caller)} calls {call.kind}")
         seat.calls.append(call)
+        if call.kind == "daiminkan":
+            self.pending_dora += 1
         # A daiminkan is a call, but a kan step like the closed and added kans.
         kind, verb = ("kan", "kan") if call.kind == "daiminkan" else ("call", call.kind)
         self.snapshot(kind, f"{self.name(caller)} calls {verb} on {_tile_name_of(call.tile)}", caller)
@@ -394,7 +405,12 @@ class _Replay:
         what = f"{self.where}: {self.name(turn)} declares a kan"
         seat.merge_draw()
         name = _tile_name_of(call.tile)
+        # Any open kan's dora still to show turns up first. This kan's shows now if it's an ankan,
+        # else after the discard.
+        self.reveal_dora()
+        self.pending_dora = 1
         if call.kind == "ankan":
+            self.reveal_dora()
             for code in call.tiles:
                 seat.take(code, what)
             seat.calls.append(call)

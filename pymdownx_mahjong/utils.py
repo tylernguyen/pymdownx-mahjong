@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+import os
 from collections.abc import Callable, Collection, Iterable
+from pathlib import Path
 from typing import Any, Final
 
 from .parser import (
@@ -50,6 +53,20 @@ def parse_bool(value: object) -> bool | None:
     if text in _TRUE_VALUES:
         return True
     return False if text in _FALSE_VALUES else None
+
+
+def write_cache(path: Path, text: str) -> None:
+    """Cache a file, whole or not at all: it's written beside ``path``, then moved over it, so a
+    build that stops partway, or another reading it meanwhile, never sees half a file."""
+    partial = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial.write_text(text, encoding="utf-8")
+        os.replace(partial, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            partial.unlink(missing_ok=True)
+        # A read-only build still works; it just fetches again next time.
 
 
 def _hand_size(hand: Hand) -> int:

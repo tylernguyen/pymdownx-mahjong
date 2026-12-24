@@ -171,6 +171,13 @@ class TestPaifuBlock:
         # Without the extension's page sprite, the viewer embeds its own.
         assert 'class="mahjong-sprite"' in html
 
+    def test_paifu_note_mentioning_tenhou_user_stays_a_paifu(self):
+        # A note continued with a history block's key doesn't make the block a history card.
+        html = _format(f"paifu: {EXAMPLE_LINK}\n---\n1: The deal\n  tenhou-user: nguyen deals")
+
+        assert 'class="mahjong-hand mahjong-paifu' in html
+        assert "mahjong-error" not in html
+
     def test_paifu_block_uses_the_extensions_config(self):
         md = superfences_md(theme="dark", closed_kan_style="inner")
         out = md.convert(f"```mahjong\npaifu: {EXAMPLE_LINK}\n```\n\n```mahjong\n1m\n```")

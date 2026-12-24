@@ -12,6 +12,7 @@ riichi, new dora indicator and round result in order.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import re
 import urllib.error
@@ -23,6 +24,7 @@ from typing import Any, Final
 
 from .parser import ParseError
 from .tenhou import CALL_LETTERS, KAN_PLACEHOLDER, PLAYERS, SOURCE_INDEXES, TSUMOGIRI
+from .utils import write_cache
 
 # 2026120303gm-0089-0000-dcb2c573: the hour the game started (JST), then the rules and a hash.
 LOG_ID: Final = re.compile(r"\b(\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8})\b")
@@ -140,8 +142,12 @@ def fetch_log(log_id: str) -> str:
         ParseError: If it can't be fetched
     """
     cached = CACHE_DIR / f"{log_id}.xml" if CACHE_DIR else None
-    if cached and cached.is_file():
-        return cached.read_text(encoding="utf-8")
+    if cached:
+        # A cached log cut short (by an older version's build that stopped partway) is fetched again.
+        with contextlib.suppress(OSError, UnicodeDecodeError):
+            text = cached.read_text(encoding="utf-8")
+            if _is_mjlog(text):
+                return text
     request = urllib.request.Request(_LOG_URL.format(log_id), headers={"User-Agent": "pymdownx-mahjong"})
     try:
         with urllib.request.urlopen(request, timeout=_TIMEOUT) as response:
@@ -151,15 +157,16 @@ def fetch_log(log_id: str) -> str:
     if len(data) > _MAX_BYTES:
         raise ParseError(f"Tenhou log {log_id} is too large")
     text = data.decode("utf-8", errors="replace")
-    if "<mjloggm" not in text:
+    if not _is_mjlog(text):
         raise ParseError(f"Tenhou has no log {log_id}: check the link")
     if cached:
-        try:
-            cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_text(text, encoding="utf-8")
-        except OSError:
-            pass  # A read-only build still works; it just fetches again next time.
+        write_cache(cached, text)
     return text
+
+
+def _is_mjlog(text: str) -> bool:
+    """Whether text is a whole mjlog, from its opening tag to its closing one."""
+    return "<mjloggm" in text and text.rstrip().endswith("</mjloggm>")
 
 
 def _code(tile: int, red: bool) -> int:

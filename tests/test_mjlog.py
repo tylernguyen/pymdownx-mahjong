@@ -292,6 +292,17 @@ class TestFetch:
         assert tenhou[0].get_header("User-agent") == "pymdownx-mahjong"
         assert (mjlog.CACHE_DIR / f"{LOG_ID}.xml").read_text(encoding="utf-8") == MJLOG
 
+    def test_cut_short_cache_is_fetched_again(self, tenhou):
+        cached = mjlog.CACHE_DIR / f"{LOG_ID}.xml"
+        cached.parent.mkdir(parents=True)
+        cached.write_text(MJLOG[:1000], encoding="utf-8")
+
+        assert fetch_log(LOG_ID) == MJLOG
+        assert len(tenhou) == 1
+        assert cached.read_text(encoding="utf-8") == MJLOG
+        # Written whole, with no temporary file left beside it.
+        assert [path.name for path in cached.parent.iterdir()] == [cached.name]
+
     def test_network_error(self, monkeypatch):
         fail(monkeypatch)
 

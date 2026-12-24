@@ -174,12 +174,19 @@ class TestKanReplay:
         assert "C adds 1 Pin to their pon" in events
         assert events.count("A draws 9 Man from the dead wall") == 1
 
-    def test_each_kan_reveals_a_dora_with_its_replacement_draw(self, synthetic):
+    def test_kan_dora_turn_up_as_tenhou_shows_them(self, synthetic):
+        # An ankan's dora shows at once; a daiminkan's or kakan's after the kan player's discard.
         _, rounds = synthetic
         rnd = rounds[0]
+        dora = [len(step.dora) for step in rnd.steps]
+        ankan = _events(rnd).index("A declares a closed kan of 1 Man")
+        daiminkan = _events(rnd).index("A calls kan on 1 Sou")
+        kakan = _events(rnd).index("C adds 1 Pin to their pon")
 
-        assert _step(rnd, "A declares a closed kan of 1 Man").dora == ("5m",)
-        assert _step(rnd, "A draws 9 Man from the dead wall").dora == ("5m", "6m")
+        assert dora[ankan - 1 : ankan + 1] == [1, 2]
+        # The kan, its replacement draw, then the discard.
+        assert dora[daiminkan : daiminkan + 3] == [2, 2, 3]
+        assert dora[kakan : kakan + 3] == [3, 3, 4]
         assert rnd.steps[-1].dora == ("5m", "6m", "7m", "8m")
 
     def test_kan_melds(self, synthetic):

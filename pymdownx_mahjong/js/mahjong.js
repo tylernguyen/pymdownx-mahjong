@@ -485,7 +485,6 @@
         return parts.join("");
     };
 
-    /* The table at a step, seen from seat ``pov``: paifu.build_board. */
     /* The table at a step, seen from seat pov (paifu.build_board): unless tsumogiri is false, its
        tsumogiri discards are marked. */
     function boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
@@ -660,7 +659,6 @@
         return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
     }
 
-    /* The viewer: wires a figure's controls to its steps. */
     /* Autoplay: a step a second at 1x speed, with a longer look at each round's result. */
     var PLAY_STEP_MS = 1000;
     var PLAY_HOLD = { result: 3 };
@@ -696,6 +694,7 @@
         return best;
     }
 
+    /* The viewer: wires a figure's controls to its steps. */
     function Viewer(figure) {
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));

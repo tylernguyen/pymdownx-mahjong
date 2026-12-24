@@ -77,15 +77,16 @@ def superfences_formatter(
     ext = _find_extension(md)
     renderer = ext.renderer if ext else _state.renderer
 
-    if is_history_block(source):
-        try:
-            return render_history(source)
-        except ParseError as e:
-            return _error_block(str(e))
-
+    # Paifu first: its notes may mention anything, even a history block's tenhou-user: key.
     if is_paifu_block(source):
         try:
             return render_paifu(source, renderer, sprite=ext.sprite if ext else None, md=md)
+        except ParseError as e:
+            return _error_block(str(e))
+
+    if is_history_block(source):
+        try:
+            return render_history(source)
         except ParseError as e:
             return _error_block(str(e))
 
