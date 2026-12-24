@@ -321,17 +321,18 @@
     --mahjong-tile-back-edge: color-mix(in srgb, var(--mahjong-tile-back), black 12%);
     background: var(--mahjong-tile-back);
     border-color: var(--mahjong-tile-back-edge);
-    /* Face-down tiles show the back color (not the side) in the corner notch */
-    box-shadow: 0 3px 0 var(--mahjong-tile-back);
+    /* Face-down tiles show the back's darker shade (not the side) in the corner notch, as their
+       outline and the thin back layer on their edge do */
+    box-shadow: 0 3px 0 var(--mahjong-tile-back-edge);
     padding: 0;
 }
 
-/* Back tile bottom strip shows tile material (the side), not the back color */
+/* A face-down tile's edge: a thin layer of the back's darker shade, then the tile's side */
 .mahjong-tile-back::before {
     background: linear-gradient(
         to bottom,
-        var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.6),
-        var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6)
+        var(--mahjong-tile-back-edge) calc(var(--mahjong-tile-depth) * 0.35),
+        var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.35)
     );
 }
 
@@ -753,13 +754,13 @@ symbol[id^="mj-marker-"] {
 .mahjong-hand > .mahjong-discards .mahjong-tile-back {
     box-shadow:
         inset 0 0 0 1px var(--mahjong-tile-back-edge),
-        0 3px 0 var(--mahjong-tile-back);
+        0 3px 0 var(--mahjong-tile-back-edge);
 }
 
 .mahjong-hand > .mahjong-discards .mahjong-tile-back.mahjong-tile-rotated {
     box-shadow:
         inset 0 0 0 1px var(--mahjong-tile-back-edge),
-        3px 0 0 var(--mahjong-tile-back);
+        3px 0 0 var(--mahjong-tile-back-edge);
 }
 
 /* Tsumogiri (discarded straight from the draw) - dimmed */
@@ -1105,28 +1106,28 @@ symbol[id^="mj-marker-"] {
 /* Face-down tiles: back color in the corner and atop the edge. (The side players' are below.) */
 
 .mahjong-player-toimen .mahjong-tile.mahjong-tile-back {
-    box-shadow: 0 -3px 0 var(--mahjong-tile-back);
+    box-shadow: 0 -3px 0 var(--mahjong-tile-back-edge);
 }
 
 .mahjong-player-toimen .mahjong-tile.mahjong-tile-back::before {
-    background: linear-gradient(to top, var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.6), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6));
+    background: linear-gradient(to top, var(--mahjong-tile-back-edge) calc(var(--mahjong-tile-depth) * 0.35), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.35));
 }
 
 /* A face-down riichi discard lies sideways, so its edge is on the next side round. */
 .mahjong-tile-back.mahjong-tile-rotated {
-    box-shadow: 3px 0 0 var(--mahjong-tile-back);
+    box-shadow: 3px 0 0 var(--mahjong-tile-back-edge);
 }
 
 .mahjong-tile-back.mahjong-tile-rotated::before {
-    background: linear-gradient(to right, var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.6), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6));
+    background: linear-gradient(to right, var(--mahjong-tile-back-edge) calc(var(--mahjong-tile-depth) * 0.35), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.35));
 }
 
 .mahjong-player-toimen .mahjong-tile.mahjong-tile-back.mahjong-tile-rotated {
-    box-shadow: -3px 0 0 var(--mahjong-tile-back);
+    box-shadow: -3px 0 0 var(--mahjong-tile-back-edge);
 }
 
 .mahjong-player-toimen .mahjong-tile.mahjong-tile-back.mahjong-tile-rotated::before {
-    background: linear-gradient(to left, var(--mahjong-tile-back) calc(var(--mahjong-tile-depth) * 0.6), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.6));
+    background: linear-gradient(to left, var(--mahjong-tile-back-edge) calc(var(--mahjong-tile-depth) * 0.35), var(--mahjong-tile-side) calc(var(--mahjong-tile-depth) * 0.35));
 }
 
 /* A side player's face-down tile: a rounded face, then its side, which is a thin layer of
