@@ -5,6 +5,7 @@
 ### Added
 
 - feat: hovering a score shows delta versus other players
+- feat: avoid double-tap zoom on mobile
 - chore: add zensical to `pyproject.toml`
 
 ### Changed

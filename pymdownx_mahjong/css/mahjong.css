@@ -1541,6 +1541,13 @@ symbol[id^="mj-marker-"] {
     cursor: pointer;
 }
 
+/* Quick taps on the controls and timeline step through a round: without this, mobile browsers
+   wait to see if a tap is a double-tap, and may zoom the page instead. */
+.mahjong-paifu-controls,
+.mahjong-paifu-timeline {
+    touch-action: manipulation;
+}
+
 /* A phone's width: slimmer buttons keep the steps on one row, and the round, speed and toggles
    (under the counter) on the next. */
 @container mahjong-paifu (max-width: 360px) {
