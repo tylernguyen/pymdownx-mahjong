@@ -1548,6 +1548,12 @@ symbol[id^="mj-marker-"] {
     touch-action: manipulation;
 }
 
+/* Sideways swipes on the board step through the round (mahjong.js); the page still scrolls
+   up and down, and pinches still zoom. */
+.mahjong-paifu .mahjong-table {
+    touch-action: pan-y pinch-zoom;
+}
+
 /* A phone's width: slimmer buttons keep the steps on one row, and the round, speed and toggles
    (under the counter) on the next. */
 @container mahjong-paifu (max-width: 360px) {

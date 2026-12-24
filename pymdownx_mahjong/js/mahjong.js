@@ -27,6 +27,9 @@
     };
     // A player in a score's gap card, when they have no name.
     var GAP_NAMES = { self: "Bottom player", shimo: "Shimocha", toimen: "Toimen", kami: "Kamicha" };
+    // A swipe across the board: how far (px) and how quick (ms) it must be to take a step.
+    var SWIPE_DISTANCE = 40;
+    var SWIPE_TIME = 800;
     var STICK_WIDTH = 72;
     var STICK_HEIGHT = 9;
     var ROUND_MARKERS = { east: "East", south: "South" };
@@ -991,6 +994,41 @@
                 }
             }
         });
+        // On a touch screen, swiping across the board steps through the round: left for the next
+        // step, right for the previous, as turning pages. A swipe is mostly sideways, at least
+        // SWIPE_DISTANCE long, and quick; the board leaves vertical swipes to the page's scrolling.
+        var swipe = null;
+        var swiped = false;
+        this.figure.addEventListener("pointerdown", function (event) {
+            if (event.pointerType === "mouse" || !event.isPrimary) return;
+            if (!(event.target.closest && event.target.closest(".mahjong-table"))) return;
+            swipe = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+        });
+        this.figure.addEventListener("pointercancel", function () {
+            swipe = null;
+        });
+        this.figure.addEventListener("pointerup", function (event) {
+            if (!swipe || !event.isPrimary) return;
+            var dx = event.clientX - swipe.x;
+            var dy = event.clientY - swipe.y;
+            var quick = event.timeStamp - swipe.time < SWIPE_TIME;
+            swipe = null;
+            if (!quick || Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+            swiped = true;
+            if (dx < 0) actions.next();
+            else actions.prev();
+        });
+        // A swipe that ends on a seat isn't a tap on it (which would change the POV).
+        this.figure.addEventListener(
+            "click",
+            function (event) {
+                if (!swiped) return;
+                swiped = false;
+                event.stopPropagation();
+                event.preventDefault();
+            },
+            true
+        );
         // Clicking a marker goes to its step; clicking elsewhere on the lanes, to the nearest step.
         this.lanes.addEventListener("click", function (event) {
             var mark = event.target.closest("[data-step]");
