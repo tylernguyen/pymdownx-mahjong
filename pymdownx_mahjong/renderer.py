@@ -83,6 +83,14 @@ _PLAYER_NAMES: Final[dict[str, str]] = {
     "kami": "Kamicha (left)",
 }
 
+# A player in a score's gap card, when they have no name.
+_GAP_NAMES: Final[dict[str, str]] = {
+    "self": "Bottom player",
+    "shimo": "Shimocha",
+    "toimen": "Toimen",
+    "kami": "Kamicha",
+}
+
 # Intrinsic size of the stick artwork (65.45 x 7.3 mm, plus a 0.5 mm margin all round so its
 # outline is never clipped); CSS sets the rendered size.
 _STICK_WIDTH: Final = 72
@@ -275,6 +283,8 @@ class MahjongRenderer:
         # The riichi and honba sticks sit with the dealer (east), or the bottom player when
         # no one is east; the round marker with the original dealer, found from the round.
         dealer = next((seat for seat, player in players if player.seat_wind == "east"), "self")
+        # Every player with a score, for each score's card of gaps to the others.
+        scored = [(seat, player) for seat, player in players if player.score is not None]
         marker_wind = self._original_dealer_wind(hand)
 
         if on_table:
@@ -288,6 +298,7 @@ class MahjongRenderer:
                 marker=hand.round_wind if marker_wind and player.seat_wind == marker_wind else None,
                 standing=seat != "self",
                 starting_score=hand.starting_score,
+                others=[(other_seat, other) for other_seat, other in scored if other_seat != seat],
             )
             if not body:
                 # A table given only the other players: no empty area for the bottom player.
@@ -334,12 +345,13 @@ class MahjongRenderer:
         marker: str | None,
         standing: bool,
         starting_score: int,
+        others: list[tuple[str, Hand]] | None = None,
     ) -> list[str]:
         """Render one player: discards, their riichi stick if they've put one down (on the
         center panel's edge), then the status row (with the riichi and honba sticks from
         ``sticks`` and the round ``marker``, if given), then the hand, whose face-down
         tiles stand up for the other players. The score shows its delta from ``starting_score``
-        on hover."""
+        on hover, with a card of its gap to each of the ``others`` (seat, player) with a score."""
         sticks = sticks if sticks is not None and (sticks.riichi or sticks.honba) else None
         has_tiles = hand.closed_tiles or hand.melds or hand.draw_tile
         # An inferred wind doesn't earn a player an area of their own.
@@ -358,7 +370,7 @@ class MahjongRenderer:
         if hand.seat_wind or hand.score is not None or hand.name or sticks or marker:
             parts.append('<div class="mahjong-status">')
             if hand.seat_wind or hand.score is not None or hand.name:
-                parts.extend(self._render_seat(hand, starting_score))
+                parts.extend(self._render_seat(hand, starting_score, others or []))
             if sticks:
                 parts.extend(self._render_sticks(sticks, sprite))
             if marker:
@@ -494,7 +506,7 @@ class MahjongRenderer:
         return parts
 
     @staticmethod
-    def _render_seat(hand: Hand, starting_score: int) -> list[str]:
+    def _render_seat(hand: Hand, starting_score: int, others: list[tuple[str, Hand]]) -> list[str]:
         """Render the seat wind kanji, score and player name at the left of the status row."""
         parts = ['<div class="mahjong-seat">']
         if hand.seat_wind:
@@ -504,17 +516,39 @@ class MahjongRenderer:
                 f'<span lang="ja">{SEAT_WIND_KANJI[hand.seat_wind]}</span></span>'
             )
         if hand.score is not None:
-            parts.append(MahjongRenderer._render_score(hand.score, starting_score, hand.borrowed))
+            gaps = MahjongRenderer._render_gaps(hand.score - hand.borrowed, others)
+            parts.append(MahjongRenderer._render_score(hand.score, starting_score, hand.borrowed, gaps))
         if hand.name:
             parts.append(f'<span class="mahjong-player-name">{html.escape(hand.name, quote=True)}</span>')
         parts.append("</div>")
         return parts
 
     @staticmethod
-    def _render_score(score: int, starting_score: int, borrowed: int) -> str:
+    def _render_gaps(net: int, others: list[tuple[str, Hand]]) -> str:
+        """A card of a player's gap to each of the ``others`` (seat, player), highest score
+        first: their own ``net`` score (less any loan) minus each other's, which the CSS shows
+        beside the score on hover. Empty without others."""
+        rows = []
+        ranked = sorted(others, key=lambda entry: -(entry[1].score - entry[1].borrowed))  # type: ignore[operator]
+        for seat, other in ranked:
+            gap = net - (other.score - other.borrowed)  # type: ignore[operator]
+            sign_class = f" mahjong-score-delta-{'positive' if gap > 0 else 'negative'}" if gap else ""
+            wind = f'<span lang="ja">{SEAT_WIND_KANJI[other.seat_wind]}</span>' if other.seat_wind else ""
+            name = html.escape(other.name or _GAP_NAMES[seat], quote=True)
+            rows.append(
+                f'<span class="mahjong-score-gap-wind">{wind}</span>'
+                f'<span class="mahjong-score-gap-name">{name}</span>'
+                f'<span class="mahjong-score-gap{sign_class}">{MahjongRenderer._score_digits(gap, signed=True)}</span>'
+            )
+        if not rows:
+            return ""
+        return '<span class="mahjong-score-gaps" aria-hidden="true">' + "".join(rows) + "</span>"
+
+    @staticmethod
+    def _render_score(score: int, starting_score: int, borrowed: int, gaps: str = "") -> str:
         """Render a score and its delta from ``starting_score``, which the CSS swaps in on hover.
         Points ``borrowed`` from the bank are owed back, so they don't count toward the delta and
-        are shown beside it."""
+        are shown beside it. ``gaps`` is the card of gaps to the other players, shown on hover too."""
         delta = score - borrowed - starting_score
         sign_class = ""
         if delta:
@@ -529,7 +563,7 @@ class MahjongRenderer:
             f'<span class="mahjong-score-value">{MahjongRenderer._score_digits(score)}</span>'
             f'<span class="mahjong-score-delta{sign_class}">'
             f"{MahjongRenderer._score_digits(delta, signed=True)}{loan_html}</span>"
-            "</span>"
+            f"{gaps}</span>"
         )
 
     @staticmethod

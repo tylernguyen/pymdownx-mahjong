@@ -570,6 +570,67 @@
     font-size: 0.8em; /* matches .mahjong-score-hundreds */
 }
 
+/* Hovering a score also shows a card of its gap to each other player, highest score first:
+   green where this player leads. It opens toward the table's center and stays upright at
+   every seat: the side seats turn it back about the corner nearest their score. */
+.mahjong-score {
+    position: relative;
+}
+
+.mahjong-score-gaps {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.5em);
+    z-index: 20;
+    display: none;
+    grid-template-columns: auto auto auto;
+    column-gap: 0.6em;
+    padding: 0.4em 0.65em;
+    border-radius: 6px;
+    font-size: 0.62rem;
+    font-weight: 400;
+    line-height: 1.6;
+    white-space: nowrap;
+    color: var(--mahjong-caption-color);
+    background: var(--mahjong-seat-bg);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+
+.mahjong-score:hover .mahjong-score-gaps {
+    display: grid;
+}
+
+.mahjong-score-gap-wind {
+    font-weight: 700;
+}
+
+.mahjong-score-gap {
+    justify-self: end;
+    font-weight: 700;
+}
+
+/* Toimen's seat is upside down: turn the card about its middle. */
+.mahjong-player-toimen .mahjong-score-gaps {
+    transform: rotate(180deg);
+}
+
+/* Shimocha's seat is turned a quarter left: the card hangs from the score's far corner and turns
+   back right, so it sits upright to the score's left. */
+.mahjong-player-shimo .mahjong-score-gaps {
+    left: auto;
+    right: 0;
+    transform-origin: bottom right;
+    transform: rotate(90deg);
+}
+
+/* Kamicha's seat is turned a quarter right: the card turns back left about its near corner,
+   so it sits upright to the score's right. */
+.mahjong-player-kami .mahjong-score-gaps {
+    transform-origin: bottom left;
+    transform: rotate(-90deg);
+}
+
 /* Riichi and honba sticks - stacked, pushed to the right of the status row.
    A two-column grid (stick, count) shared via subgrid keeps the sticks aligned
    with each other when their counts differ in width (e.g. x1 and x12). */

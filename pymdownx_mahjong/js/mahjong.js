@@ -25,6 +25,8 @@
         toimen: "Toimen (across)",
         kami: "Kamicha (left)",
     };
+    // A player in a score's gap card, when they have no name.
+    var GAP_NAMES = { self: "Bottom player", shimo: "Shimocha", toimen: "Toimen", kami: "Kamicha" };
     var STICK_WIDTH = 72;
     var STICK_HEIGHT = 9;
     var ROUND_MARKERS = { east: "East", south: "South" };
@@ -279,7 +281,28 @@
         return parts.join("");
     }
 
-    function renderScore(score, startingScore) {
+    /* A card of a player's gap to each of the others ([seat, hand]), highest score first:
+       MahjongRenderer._render_gaps. */
+    function renderGaps(score, others) {
+        var ranked = others.slice().sort(function (a, b) {
+            return b[1].score - a[1].score;
+        });
+        var rows = ranked.map(function (entry) {
+            var other = entry[1];
+            var gap = score - other.score;
+            var signClass = gap ? " mahjong-score-delta-" + (gap > 0 ? "positive" : "negative") : "";
+            var wind = other.seatWind ? '<span lang="ja">' + SEAT_WIND_KANJI[other.seatWind] + "</span>" : "";
+            return (
+                '<span class="mahjong-score-gap-wind">' + wind + "</span>" +
+                '<span class="mahjong-score-gap-name">' + escapeHtml(other.name || GAP_NAMES[entry[0]]) + "</span>" +
+                '<span class="mahjong-score-gap' + signClass + '">' + scoreDigits(gap, true) + "</span>"
+            );
+        });
+        if (!rows.length) return "";
+        return '<span class="mahjong-score-gaps" aria-hidden="true">' + rows.join("") + "</span>";
+    }
+
+    function renderScore(score, startingScore, gaps) {
         var delta = score - startingScore;
         var signClass = delta ? " mahjong-score-delta-" + (delta > 0 ? "positive" : "negative") : "";
         var label = "Score: " + score + ", " + (delta ? (delta > 0 ? "+" : "") + delta : "±0") + " from " + startingScore;
@@ -287,11 +310,11 @@
             '<span class="mahjong-score" role="img" aria-label="' + label + '">' +
             '<span class="mahjong-score-value">' + scoreDigits(score) + "</span>" +
             '<span class="mahjong-score-delta' + signClass + '">' + scoreDigits(delta, true) + "</span>" +
-            "</span>"
+            (gaps || "") + "</span>"
         );
     }
 
-    Board.prototype.seat = function (hand, startingScore) {
+    Board.prototype.seat = function (hand, startingScore, others) {
         var parts = ['<div class="mahjong-seat">'];
         if (hand.seatWind) {
             var label = "Seat Wind: " + capitalize(hand.seatWind);
@@ -300,7 +323,9 @@
                     '<span lang="ja">' + SEAT_WIND_KANJI[hand.seatWind] + "</span></span>"
             );
         }
-        if (hand.score !== null && hand.score !== undefined) parts.push(renderScore(hand.score, startingScore));
+        if (hand.score !== null && hand.score !== undefined) {
+            parts.push(renderScore(hand.score, startingScore, renderGaps(hand.score, others || [])));
+        }
         if (hand.name) parts.push('<span class="mahjong-player-name">' + escapeHtml(hand.name) + "</span>");
         parts.push("</div>");
         return parts;
@@ -332,7 +357,7 @@
         );
     }
 
-    Board.prototype.player = function (hand, sticks, marker, standing, startingScore) {
+    Board.prototype.player = function (hand, sticks, marker, standing, startingScore, others) {
         sticks = sticks && (sticks.riichi || sticks.honba) ? sticks : null;
         var hasScore = hand.score !== null && hand.score !== undefined;
         var parts = [];
@@ -345,7 +370,7 @@
         }
         if (hand.seatWind || hasScore || hand.name || sticks || marker) {
             parts.push('<div class="mahjong-status">');
-            if (hand.seatWind || hasScore || hand.name) parts = parts.concat(this.seat(hand, startingScore));
+            if (hand.seatWind || hasScore || hand.name) parts = parts.concat(this.seat(hand, startingScore, others));
             if (sticks) parts = parts.concat(this.sticks(sticks));
             if (marker) parts.push(roundMarker(marker));
             parts.push("</div>");
@@ -412,6 +437,10 @@
             })
         );
         var onTable = players.length > 1;
+        // Every player with a score, for each score's card of gaps to the others.
+        var scored = players.filter(function (entry) {
+            return entry[1].score !== null && entry[1].score !== undefined;
+        });
         var dealer = "self";
         for (var i = 0; i < players.length; i++) {
             if (players[i][1].seatWind === "east") {
@@ -434,7 +463,10 @@
                 seat === dealer ? board : null,
                 markerWind && player.seatWind === markerWind ? board.roundWind : null,
                 seat !== "self",
-                board.startingScore
+                board.startingScore,
+                scored.filter(function (other) {
+                    return other[0] !== seat;
+                })
             );
             if (!body.length) return;
             if (onTable) {

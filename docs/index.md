@@ -171,7 +171,7 @@ Figures are written in a `mahjong` fenced code block, with additional options to
 - `round`: round wind and hand number, e.g. `S2`. Can include the honba instead of a `honba` option, e.g. `S2-1`.
 - `honba`: if honba info is not written in round, this can explicitly set it
 - `remaining`: indicate live tiles remaining in the wall. A full table render counts them automatically; `disabled` turns the count off.
-- `seat` and `score`: wind marker and score. Score shows delta from starting on hover. It also supports loans, `7000(10000)` is 7000 after borrowing 10000. The loan shows beside the delta on hover.
+- `seat` and `score`: wind marker and score. Score shows delta from starting on hover, and on a table a card of its gap to each other player. It also supports loans, `7000(10000)` is 7000 after borrowing 10000. The loan shows beside the delta on hover.
 - `name`: the player's name, shown under the score.
 - `starting_score`: what every player in the figure started with, `25000` by default.
 - `title`: title for the rendered figure.

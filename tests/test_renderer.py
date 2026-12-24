@@ -630,6 +630,58 @@ class TestSeat:
         assert 'aria-label="Score: 29000, -1000 from 30000"' in html
         assert 'aria-label="Score: 30000, ±0 from 30000"' in html
 
+    @staticmethod
+    def _gaps(block, seat):
+        """The gap card in ``seat``'s score, from a rendered table."""
+        hand, _, _ = parse_hand_block(block, MahjongParser())
+        html = MahjongRenderer().render(hand)
+        player = html[html.index(f'class="mahjong-player mahjong-player-{seat}"') :]
+        card = player[player.index('<span class="mahjong-score-gaps"') :]
+        return card[: card.index("</span></span></span>")]
+
+    def test_gap_card_lists_the_others_highest_first(self):
+        card = self._gaps(
+            "123m\nseat: east\nscore: 23800\nname: Watanabe\nriichi: 1\n"
+            "shimo.seat: south\nshimo.score: 41000\nshimo.name: Miura\n"
+            "toimen.seat: west\ntoimen.score: 17900\ntoimen.name: Takeuchi\n"
+            "kami.seat: north\nkami.score: 16300\nkami.name: Sasaki",
+            "self",
+        )
+
+        assert card.index("Miura") < card.index("Takeuchi") < card.index("Sasaki")
+        assert "Watanabe" not in card
+        assert (
+            '<span class="mahjong-score-gap mahjong-score-delta-negative">'
+            '<span class="mahjong-score-thousands">-17</span><span class="mahjong-score-hundreds">,200</span>'
+        ) in card
+        assert '<span class="mahjong-score-gap-wind"><span lang="ja">北</span></span>' in card
+        assert 'aria-hidden="true"' in card
+
+    def test_gap_card_from_another_seat(self):
+        card = self._gaps("123m\nscore: 23800\nshimo.score: 41000\nkami.score: 16300", "shimo")
+
+        assert '<span class="mahjong-score-thousands">+17</span>' in card
+        assert '<span class="mahjong-score-thousands">+24</span>' in card
+
+    def test_gap_card_names_unnamed_players_by_seat(self):
+        card = self._gaps("123m\nscore: 25000\ntoimen.score: 25000", "self")
+
+        assert '<span class="mahjong-score-gap-name">Toimen</span>' in card
+        assert '<span class="mahjong-score-gap-wind"></span>' in card
+        # Level: no colour, and ±0.
+        assert '<span class="mahjong-score-gap"><span class="mahjong-score-hundreds">±0' in card
+
+    def test_gap_card_counts_loans_against_the_score(self):
+        card = self._gaps("123m\nscore: 25000\nkami.score: 7000(10000)", "self")
+
+        # 25000 against 7000 less the 10000 owed.
+        assert '<span class="mahjong-score-thousands">+28</span>' in card
+
+    def test_no_gap_card_without_other_scores(self):
+        assert "mahjong-score-gaps" not in self._render(score=25000)
+        hand, _, _ = parse_hand_block("123m\nscore: 25000\nkami.hand: 456p", MahjongParser())
+        assert "mahjong-score-gaps" not in MahjongRenderer().render(hand)
+
     def test_seat_left_of_sticks_in_status_row(self):
         html = self._render(seat_wind="east", riichi=1)
 

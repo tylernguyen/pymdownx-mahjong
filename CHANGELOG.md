@@ -4,6 +4,7 @@
 
 ### Added
 
+- feat: hovering a score shows delta versus other players
 - chore: add zensical to `pyproject.toml`
 
 ### Changed
