@@ -13,7 +13,7 @@ from .history import is_history_block, render_history
 from .paifu import is_paifu_block, render_paifu
 from .parser import MahjongParser, ParseError
 from .renderer import MahjongRenderer
-from .utils import parse_hand_block
+from .utils import block_style, parse_hand_block
 
 
 class _SuperfencesState:
@@ -96,6 +96,8 @@ def superfences_formatter(
     except ParseError as e:
         return render_error(e, source)
 
+    # The block's own theme, tiles and one_pin, checked with its other options.
+    renderer = renderer.restyled(block_style(block_options)[0])
     return renderer.render(
         hand,
         title=block_options.get("title"),

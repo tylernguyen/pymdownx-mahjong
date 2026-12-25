@@ -144,7 +144,7 @@ def _tile_group(css_class: str, attrs: str, tiles: list[str]) -> list[str]:
     return [f'<div class="{css_class}"{attrs}>', '<div class="mahjong-tiles">', *tiles, "</div>", "</div>"]
 
 
-def _is_css_color(value: str) -> bool:
+def is_css_color(value: str) -> bool:
     """Whether ``value`` is a CSS color: a hex color, a named color, or a color function
     (possibly with colors nested in it) that ends the value."""
     if not _CSS_COLOR.fullmatch(value):
@@ -231,6 +231,16 @@ class MahjongRenderer:
             )
         tile_back_color = self._css_color("tile_back_color", tile_back_color)
         table_color = self._css_color("table_color", table_color)
+        # What it was made with, for restyled().
+        self._settings: dict[str, Any] = {
+            "theme": theme,
+            "closed_kan_style": closed_kan_style,
+            "css_class": css_class,
+            "tile_back_color": tile_back_color or None,
+            "table_color": table_color or None,
+            "tiles": tiles,
+            "one_pin": one_pin,
+        }
         self.theme = theme
         # The tile art's assets folder (its symbols' theme), and tiles drawn from another: asset -> folder.
         self.tiles = tiles
@@ -250,6 +260,14 @@ class MahjongRenderer:
         # A table with a background keeps its tiles a little in from its edge.
         self.table_class = "mahjong-table mahjong-table-filled" if table_color else "mahjong-table"
 
+    def restyled(self, style: Mapping[str, str]) -> MahjongRenderer:
+        """This renderer with a block's own theme, tiles or one_pin (``style``), or itself without any.
+
+        Raises:
+            ValueError: If a value is invalid
+        """
+        return MahjongRenderer(**{**self._settings, **style}) if style else self
+
     @staticmethod
     def _css_color(option: str, value: str | None) -> str:
         """Validate an optional CSS color option, returning it stripped ('' when unset).
@@ -258,7 +276,7 @@ class MahjongRenderer:
             ValueError: If the value isn't a CSS color
         """
         value = (value or "").strip()
-        if value and not _is_css_color(value):
+        if value and not is_css_color(value):
             raise ValueError(
                 f"Invalid {option} {value!r} (expected a CSS color, e.g. '#e7b246', 'teal' or 'rgb(231 178 70)')"
             )

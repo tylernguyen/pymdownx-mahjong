@@ -30,6 +30,7 @@ from .parser import (
     parse_int,
     raise_if_errors,
 )
+from .renderer import CLOSED_KAN_STYLES, ONE_PIN, THEMES, TILES, is_css_color
 
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
 _PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name", "kita")
@@ -208,6 +209,7 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
         hand = Hand()
 
     option_errors += _option_issues(hand, parser, options)
+    option_errors += block_style(options)[1]
 
     size = _hand_size(hand)
     if size > _MAX_TILES_HELD:
@@ -560,8 +562,39 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
     "kita": _apply_kita,
 }
 
-# Options a hand block takes (besides its notation): the title, then every option applied to the hand.
-_OPTION_KEYS: Final[tuple[str, ...]] = ("title", *_OPTION_APPLIERS)
+# A block's own look, overriding the extension's: option -> its values (None: a CSS color).
+STYLE_OPTIONS: Final[dict[str, tuple[str, ...] | None]] = {
+    "theme": THEMES,
+    "tiles": TILES,
+    "one_pin": ONE_PIN,
+    "closed_kan_style": CLOSED_KAN_STYLES,
+    "tile_back_color": None,
+    "table_color": None,
+}
+# Options a hand block takes (besides its notation): the title, its look, then every option applied to the hand.
+_OPTION_KEYS: Final[tuple[str, ...]] = ("title", *STYLE_OPTIONS, *_OPTION_APPLIERS)
+
+
+def block_style(options: dict[str, Any]) -> tuple[dict[str, str], list[Issue]]:
+    """A block's own look (its STYLE_OPTIONS), and a problem for each invalid one."""
+    style: dict[str, str] = {}
+    issues: list[Issue] = []
+    for key, values in STYLE_OPTIONS.items():
+        if key not in options:
+            continue
+        given = str(options[key]).strip()
+        if values is None:
+            if is_css_color(given):
+                style[key] = given
+                continue
+            expected = "a CSS color, e.g. '#e7b246', 'teal' or 'rgb(231 178 70)'"
+        elif given.lower() in values:
+            style[key] = given.lower()
+            continue
+        else:
+            expected = f"one of {', '.join(values)}"
+        issues.append(Issue(f"Invalid {key} value: expected {expected}, got {options[key]!r}", key))
+    return style, issues
 
 
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:

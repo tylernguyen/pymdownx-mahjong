@@ -349,6 +349,7 @@ def render_paifu(
             parsers don't check for, so a bad log never stops the page's build
     """
     options = parse_paifu_block(content)
+    renderer = renderer.restyled(options.style)
     if not options.links:
         raise ParseError("No paifu link provided")
     try:

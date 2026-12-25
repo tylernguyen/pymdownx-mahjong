@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from .mjlog import link_seat
 from .parser import ParseError, parse_int
 from .replay import PaifuRound
 from .tenhou import PLAYERS, SANMA
-from .utils import parse_bool, parse_round, read_options, unquote
+from .utils import STYLE_OPTIONS, block_style, parse_bool, parse_round, read_options, unquote
 
 # Block options a paifu block accepts.
-_OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "tsumogiri", "title", "names")
+_OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "tsumogiri", "title", "names", *STYLE_OPTIONS)
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,8 @@ class PaifuOptions:
     # By seat; None keeps the log's name.
     names: tuple[str | None, ...] | None = None
     notes: tuple[PaifuNote, ...] = ()
+    # The block's own theme, tiles and one_pin, overriding the extension's.
+    style: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -162,6 +164,9 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         raise ParseError(
             f"Invalid round value: expected a round such as E1, South 2 or 南二-1, got {options['round']!r}"
         )
+    style, style_issues = block_style(options)
+    if style_issues:
+        raise ParseError(issues=style_issues)
     open_hands = parse_bool(options.get("open", True))
     if open_hands is None:
         raise ParseError(f"Invalid open value: expected true or false, got {options['open']!r}")
@@ -187,6 +192,7 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         names=names,
         round=options.get("round"),
         notes=parse_notes(note_lines),
+        style=style,
     )
 
 
