@@ -6,6 +6,7 @@
 
 - feat: sanma support
 - feat: vintage tiles
+- feat: turtle and tiger 1p
 
 ### Changed
 

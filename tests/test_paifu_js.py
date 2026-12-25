@@ -90,6 +90,12 @@ def test_vintage_tiles_match(theme):
     _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme, tiles="vintage"), steps_per_round=(0, 63))
 
 
+@pytest.mark.parametrize("theme", ["light", "dark", "auto"])
+def test_one_pin_matches(theme):
+    renderer = MahjongRenderer(theme=theme, tiles="vintage", one_pin="turtle")
+    _assert_same_boards(EXAMPLE_LINK, renderer, steps_per_round=(0, 63))
+
+
 def test_hidden_tsumogiri_matches():
     _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme="auto"), steps_per_round=(41, 103), tsumogiri=False)
 

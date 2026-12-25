@@ -381,6 +381,7 @@ def render_paifu(
         "kan": renderer.closed_kan_style,
         "table": renderer.table_class,
         "art": renderer.tiles,
+        **({"ov": renderer.overrides} if renderer.overrides else {}),
         "start": starting_score,
         "names": list(game.names),
         "pl": game.players,
