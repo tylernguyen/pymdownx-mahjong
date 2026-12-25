@@ -12,7 +12,7 @@ DOCS = Path(__file__).parent.parent / "docs"
 HISTORY = Path(__file__).parent / "data" / "nodocchi_nguyen.json"
 SANMA_LOG = Path(__file__).parent / "data" / "mjlog_sanma.xml"
 # The pages with mahjong examples; the others are prose.
-PAGES = ("index", "syntax", "figures", "paifu", "charts")
+PAGES = ("index", "syntax", "figures", "paifu", "charts", "customization")
 PROSE = ("changelog", "license", "colophon")
 
 

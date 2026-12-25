@@ -14,6 +14,7 @@ nav = [
     "figures.md",
     "paifu.md",
     "charts.md",
+    "customization.md",
     "changelog.md",
     "license.md",
     "colophon.md",
