@@ -80,27 +80,6 @@
     --mahjong-tile-shadow: rgba(0, 0, 0, 0.55);
 }
 
-/* Theme-specific tile visibility for auto-switching */
-.mahjong-tile-light {
-    display: contents;
-}
-
-.mahjong-tile-dark {
-    display: none;
-}
-
-[data-md-color-scheme="slate"] .mahjong-tile-light,
-[data-theme="dark"] .mahjong-tile-light,
-.dark .mahjong-tile-light {
-    display: none;
-}
-
-[data-md-color-scheme="slate"] .mahjong-tile-dark,
-[data-theme="dark"] .mahjong-tile-dark,
-.dark .mahjong-tile-dark {
-    display: contents;
-}
-
 /* Tile colors: light tiles follow the page's scheme, and a theme: light or theme: dark figure
    keeps its own tiles' colors whatever the scheme, for contrast with their artwork. The dark
    rule comes second, so it wins where a scheme selector matches the root element too. */
@@ -112,6 +91,33 @@
     --mahjong-tile-border: #cfcfcf;
     --mahjong-tile-side: #d0ccc8;
     --mahjong-wall-edge: #b4b0ac;
+    /* The adaptive art's inks (tiles: vintage, one_pin: turtle): one drawing for both themes, its
+       light colours here (also each drawing's fallbacks) and its dark ones below. */
+    --mahjong-ink-navy: #04002b;
+    --mahjong-ink-green: #001f03;
+    --mahjong-ink-hatsu: #001f03;
+    --mahjong-ink-maroon: #800000;
+    --mahjong-ink-red: #b80000;
+    --mahjong-ink-brown: #301604;
+    --mahjong-ink-rosette: #26262a;
+    --mahjong-ink-turtle: #962c35;
+    --mahjong-ink-turtle-line: #efc5c1;
+    --mahjong-ink-tiger-ring: #0f1c13;
+    --mahjong-ink-tiger-line: #0b1a4a;
+    --mahjong-ink-tiger-mouth: #b3243a;
+    /* The default art's inks, one per light/dark pair (named for both), and which of the two
+       drawings shows on the tiles that keep both. */
+    --mahjong-default-000-fff: #000;
+    --mahjong-default-000037-fff: #000037;
+    --mahjong-default-004900-006300: #004900;
+    --mahjong-default-004900-fff: #004900;
+    --mahjong-default-142896-fff: #142896;
+    --mahjong-default-19328c-fff: #19328c;
+    --mahjong-default-b93c3c-f0a023: #b93c3c;
+    --mahjong-default-d71e1e-b93c3c: #d71e1e;
+    --mahjong-default-fff-000: #fff;
+    --mahjong-default-light-only: inline;
+    --mahjong-default-dark-only: none;
 }
 
 [data-md-color-scheme="slate"],
@@ -122,6 +128,31 @@
     --mahjong-tile-border: var(--mahjong-tile-side);
     --mahjong-tile-side: #2d2d2d;
     --mahjong-wall-edge: #161616;
+    --mahjong-ink-navy: #ffffff;
+    --mahjong-ink-green: #ffffff;
+    --mahjong-ink-hatsu: #4caf50;
+    --mahjong-ink-maroon: #f0a023;
+    --mahjong-ink-red: #e0544e;
+    --mahjong-ink-brown: #ffffff;
+    --mahjong-ink-rosette: #ffffff;
+    --mahjong-ink-turtle: #f0a023;
+    /* Unset, so the turtle's shell lines take the tile's own colour where they're drawn: gaps on
+       any dark tile, like the pins' cut-outs. */
+    --mahjong-ink-turtle-line: initial;
+    --mahjong-ink-tiger-ring: #ffffff;
+    --mahjong-ink-tiger-line: #ffffff;
+    --mahjong-ink-tiger-mouth: #e0544e;
+    --mahjong-default-000-fff: #fff;
+    --mahjong-default-000037-fff: #fff;
+    --mahjong-default-004900-006300: #006300;
+    --mahjong-default-004900-fff: #fff;
+    --mahjong-default-142896-fff: #fff;
+    --mahjong-default-19328c-fff: #fff;
+    --mahjong-default-b93c3c-f0a023: #f0a023;
+    --mahjong-default-d71e1e-b93c3c: #b93c3c;
+    --mahjong-default-fff-000: #000;
+    --mahjong-default-light-only: none;
+    --mahjong-default-dark-only: inline;
 }
 
 /* NOTE Main container — centered by default (hands without melds shrink to their

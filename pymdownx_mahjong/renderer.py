@@ -19,7 +19,7 @@ from .parser import (
     MeldType,
     Tile,
 )
-from .sprite import MARKER_THEME, TileSprite
+from .sprite import MARKER_FOLDER, TileSprite
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -218,6 +218,9 @@ class MahjongRenderer:
         tile_back_color = self._css_color("tile_back_color", tile_back_color)
         table_color = self._css_color("table_color", table_color)
         self.theme = theme
+        # The tile art's assets folder (its symbols' theme), and tiles drawn from another: asset -> folder.
+        self.tiles = "default"
+        self.overrides: dict[str, str] = {}
         self.css_class = css_class
         self.closed_kan_style = closed_kan_style
         # On each root element, for what's inherited rather than set per tile (e.g. face-down tiles),
@@ -328,6 +331,10 @@ class MahjongRenderer:
         parts.append("</div>")
         return parts
 
+    def art(self, asset: str) -> str:
+        """The assets folder for ``asset``'s art: the tile set's, or for the 1p another design."""
+        return self.overrides.get(asset, self.tiles)
+
     @staticmethod
     def _original_dealer_wind(hand: Hand) -> str | None:
         """The original dealer's seat wind this hand, for a round with a marker: the deal
@@ -386,7 +393,7 @@ class MahjongRenderer:
         """Render the round marker (East or South) at the right of the status row."""
         name = round_wind.capitalize()
         label = f"Round marker: {name}"
-        artwork = sprite.use(_ROUND_MARKERS[round_wind], MARKER_THEME, _MARKER_WIDTH, _MARKER_HEIGHT)
+        artwork = sprite.use(_ROUND_MARKERS[round_wind], MARKER_FOLDER, _MARKER_WIDTH, _MARKER_HEIGHT)
         return f'<span class="mahjong-round-marker" role="img" aria-label="{label}" title="{label}">{artwork}</span>'
 
     @staticmethod
@@ -629,13 +636,7 @@ class MahjongRenderer:
 
         class_str = f"mahjong-tile{self._marker_classes(tile)}{self.theme_class}"
         label = html.escape(info.display_name + note, quote=True)
-        if self.theme == "auto":
-            svg_content = (
-                f'<span class="mahjong-tile-light">{sprite.use(info.asset_name, "light")}</span>'
-                f'<span class="mahjong-tile-dark">{sprite.use(info.asset_name, "dark")}</span>'
-            )
-        else:
-            svg_content = sprite.use(info.asset_name, self.theme)
+        svg_content = sprite.use(info.asset_name, self.art(info.asset_name))
         return (
             f'<span class="{class_str}" data-tile="{tile.notation}" role="img" '
             f'aria-label="{label}" title="{label}">{svg_content}</span>'

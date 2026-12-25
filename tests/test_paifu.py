@@ -784,9 +784,9 @@ class TestRender:
 
         # Tiles from later steps (a replacement draw, the ron tile), as well as the sticks and markers.
         for symbol in (
-            "mj-light-9m",
-            "mj-light-9p",
-            "mj-light-1z",
+            "mj-default-9m",
+            "mj-default-9p",
+            "mj-default-1z",
             "mj-tenbou-1000",
             "mj-tenbou-100",
             "mj-marker-East",

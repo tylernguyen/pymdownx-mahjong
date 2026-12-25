@@ -51,11 +51,11 @@ from .replay import (
     replay_game,
 )
 from .results import _render_result, _render_summary
-from .sprite import MARKER_THEME, TileSprite
+from .sprite import MARKER_FOLDER, TileSprite
 from .tiles import TILE_DATABASE
 
 # Sticks and round markers a board may show: (asset name, theme).
-_BOARD_ASSETS: Final = (("1000", "tenbou"), ("100", "tenbou"), ("East", MARKER_THEME), ("South", MARKER_THEME))
+_BOARD_ASSETS: Final = (("1000", "tenbou"), ("100", "tenbou"), ("East", MARKER_FOLDER), ("South", MARKER_FOLDER))
 
 _parser = MahjongParser()
 
@@ -312,7 +312,6 @@ def _json_for_script(data: Any) -> str:
 
 def _register_symbols(renderer: MahjongRenderer, rounds: list[PaifuRound], sprite: TileSprite) -> None:
     """Add every symbol the viewer may show to the sprite, as the browser draws later steps."""
-    themes = ("light", "dark") if renderer.theme == "auto" else (renderer.theme,)
     notations: set[str] = set()
     for rnd in rounds:
         for step in rnd.steps:
@@ -331,8 +330,7 @@ def _register_symbols(renderer: MahjongRenderer, rounds: list[PaifuRound], sprit
         for digit in digits
     }
     for asset in sorted(tiles):
-        for theme in themes:
-            sprite.add(asset, theme)
+        sprite.add(asset, renderer.art(asset))
     for asset, theme in _BOARD_ASSETS:
         sprite.add(asset, theme)
 
@@ -382,6 +380,7 @@ def render_paifu(
         "theme": renderer.theme,
         "kan": renderer.closed_kan_style,
         "table": renderer.table_class,
+        "art": renderer.tiles,
         "start": starting_score,
         "names": list(game.names),
         "pl": game.players,

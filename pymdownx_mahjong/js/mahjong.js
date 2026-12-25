@@ -74,10 +74,10 @@
         return String(number).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     }
 
-    function use(asset, theme, width, height) {
+    function use(asset, folder, width, height) {
         return (
             '<svg width="' + (width || TILE_WIDTH) + '" height="' + (height || TILE_HEIGHT) +
-            '" aria-hidden="true" focusable="false"><use xlink:href="#mj-' + theme + "-" + asset + '"/></svg>'
+            '" aria-hidden="true" focusable="false"><use xlink:href="#mj-' + folder + "-" + asset + '"/></svg>'
         );
     }
 
@@ -98,16 +98,16 @@
         return { notation: "0", back: true, rotated: false, added: false, tsumogiri: false, called: false };
     }
 
-    /* Draws boards. With the auto theme, ``scheme`` ("light" or "dark") draws only that scheme's
-       tile artwork: the browser builds every <use>'s copy of its symbol, even one the CSS hides, so
-       both would make each redraw take over twice as long. Without it, tiles carry both, as
-       MahjongRenderer draws them. */
-    function Board(options, scheme) {
+    /* Draws boards, with the same markup as MahjongRenderer. */
+    function Board(options) {
         this.theme = options.theme;
+        // The tile art (one drawing for both themes, its colours set by the stylesheet), and any
+        // tiles drawn from another folder (the 1p's alternative designs), by notation.
+        this.art = options.art || "default";
+        this.overrides = options.ov || {};
         this.kanStyle = options.kan;
         this.tableClass = options.table;
         this.tileNames = options.tiles; // each tile's accessible name, by its notation
-        this.scheme = scheme || null;
     }
 
     Board.prototype.markerClasses = function (tile) {
@@ -137,13 +137,7 @@
         var classes = ["mahjong-tile"].concat(this.markerClasses(tile));
         if (this.theme === "light" || this.theme === "dark") classes.push("mahjong-theme-" + this.theme);
         var label = escapeHtml(name + note);
-        var svg = this.theme === "auto" ? "" : use(tile.notation, this.theme);
-        if (this.theme === "auto" && this.scheme !== "dark") {
-            svg += '<span class="mahjong-tile-light">' + use(tile.notation, "light") + "</span>";
-        }
-        if (this.theme === "auto" && this.scheme !== "light") {
-            svg += '<span class="mahjong-tile-dark">' + use(tile.notation, "dark") + "</span>";
-        }
+        var svg = use(tile.notation, this.overrides[tile.notation] || this.art);
         return (
             '<span class="' + classes.join(" ") + '" data-tile="' + tile.notation + '" role="img" ' +
             'aria-label="' + label + '" title="' + label + '">' + svg + "</span>"
@@ -685,8 +679,8 @@
         return { names: names.join(""), lanes: lanes.join("") };
     }
 
-    function renderStep(data, roundIndex, stepIndex, pov, openHands, scheme, tsumogiri) {
-        return new Board(data, scheme).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
+    function renderStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
+        return new Board(data).render(boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri));
     }
 
     /* Autoplay: a step a second at 1x speed, with a longer look at each round's result. */
@@ -729,15 +723,6 @@
         this.figure = figure;
         this.data = expandSteps(JSON.parse(figure.querySelector("script.mahjong-paifu-data").textContent));
         this.board = new Board(this.data);
-        if (this.data.theme === "auto") {
-            // Asks the stylesheet which scheme it shows, so any way a site switches to dark (an
-            // attribute, a class, its own CSS) is followed. Empty, and display: contents or none.
-            this.schemeProbe = document.createElement("span");
-            this.schemeProbe.className = "mahjong-tile-light";
-            figure.appendChild(this.schemeProbe);
-            this.board.scheme = this.currentScheme();
-            watchScheme();
-        }
         this.round = this.data.round || 0; // the round option's, or East 1
         this.step = 0;
         this.pov = this.data.pov;
@@ -1136,19 +1121,6 @@
         });
     };
 
-    /* The color scheme the page's CSS shows: dark when it hides light tile artwork. */
-    Viewer.prototype.currentScheme = function () {
-        return getComputedStyle(this.schemeProbe).display === "none" ? "dark" : "light";
-    };
-
-    /* Redraw the table in the scheme the page now shows, if it changed. */
-    Viewer.prototype.updateScheme = function () {
-        var scheme = this.currentScheme();
-        if (scheme === this.board.scheme) return;
-        this.board.scheme = scheme;
-        this.renderTable(this.data.rounds[this.round].s[this.step]);
-    };
-
     Viewer.prototype.render = function () {
         var step = this.data.rounds[this.round].s[this.step];
         this.renderTable(step);
@@ -1244,31 +1216,6 @@
         var tiles = this.figure.querySelectorAll(".mahjong-player-" + position + " .mahjong-discards .mahjong-tile");
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };
-
-    /* Redraw the auto-theme viewers when the page changes color scheme. Sites switch it with an
-       attribute or class on <html> or <body> (Material: data-md-color-scheme on <body>), or with a
-       media query on the system's setting, so watch both; each viewer asks its CSS what it now
-       shows. Observers run before the next paint, so the tiles never show blank. Called as each
-       viewer starts, so it also follows a <body> that instant navigation replaced. */
-    var schemeObserver = null;
-
-    function updateSchemes() {
-        document.querySelectorAll("figure.mahjong-paifu").forEach(function (figure) {
-            var viewer = figure.mahjongViewer;
-            if (viewer && viewer.schemeProbe) viewer.updateScheme();
-        });
-    }
-
-    function watchScheme() {
-        if (typeof MutationObserver !== "function") return;
-        if (!schemeObserver) {
-            schemeObserver = new MutationObserver(updateSchemes);
-            var media = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-            if (media && media.addEventListener) media.addEventListener("change", updateSchemes);
-        }
-        schemeObserver.observe(document.documentElement, { attributes: true });
-        schemeObserver.observe(document.body, { attributes: true });
-    }
 
     function start(figure) {
         figure.setAttribute("data-ready", "");

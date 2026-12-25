@@ -2,7 +2,7 @@
 
 Each tile's SVG is emitted once per page as a ``<symbol>`` and every tile references it
 with ``<use>``, instead of inlining the full artwork for every tile. Symbol IDs are
-derived from the theme and asset name, so output is deterministic across builds.
+derived from the art folder and asset name, so output is deterministic across builds.
 
 Fragment references stay ``xlink:href`` rather than the SVG 2 ``href``: Zensical's blog
 rewrites ``href="#..."`` in post excerpts to point at the post, which would blank the tiles.
@@ -29,21 +29,21 @@ SPRITE_STYLE: Final[str] = "position:absolute;width:0;height:0;overflow:hidden"
 TILE_WIDTH: Final[int] = 45
 TILE_HEIGHT: Final[int] = 60
 
-# Pseudo-theme for the round markers (assets/East.svg, assets/South.svg).
-MARKER_THEME: Final[str] = "marker"
+# Pseudo-folder for the round markers (assets/East.svg, assets/South.svg).
+MARKER_FOLDER: Final[str] = "marker"
 
 
-def symbol_id(asset_name: str, theme: str) -> str:
-    return f"mj-{theme}-{asset_name}"
+def symbol_id(asset_name: str, folder: str) -> str:
+    return f"mj-{folder}-{asset_name}"
 
 
 @functools.cache
-def load_symbol(asset_name: str, theme: str) -> str:
+def load_symbol(asset_name: str, folder: str) -> str:
     """Load an SVG from package resources and convert it to a ``<symbol>``."""
-    sid = symbol_id(asset_name, theme)
+    sid = symbol_id(asset_name, folder)
     assets = importlib.resources.files("pymdownx_mahjong") / "assets"
-    if theme != MARKER_THEME:
-        assets /= theme
+    if folder != MARKER_FOLDER:
+        assets /= folder
     try:
         svg = (assets / f"{asset_name}.svg").read_text(encoding="utf-8")
     except (FileNotFoundError, TypeError):
@@ -85,17 +85,17 @@ class TileSprite:
     def __init__(self) -> None:
         self._symbols: dict[str, str] = {}
 
-    def add(self, asset_name: str, theme: str) -> None:
+    def add(self, asset_name: str, folder: str) -> None:
         """Register a symbol without referencing it, for markup built elsewhere (e.g. in the browser)."""
-        sid = symbol_id(asset_name, theme)
+        sid = symbol_id(asset_name, folder)
         if sid not in self._symbols:
-            self._symbols[sid] = load_symbol(asset_name, theme)
+            self._symbols[sid] = load_symbol(asset_name, folder)
 
-    def use(self, asset_name: str, theme: str, width: int = TILE_WIDTH, height: int = TILE_HEIGHT) -> str:
-        """Register a symbol (a tile, a stick with theme 'tenbou', or a round marker with
-        MARKER_THEME) and return an SVG that references it."""
-        self.add(asset_name, theme)
-        sid = symbol_id(asset_name, theme)
+    def use(self, asset_name: str, folder: str, width: int = TILE_WIDTH, height: int = TILE_HEIGHT) -> str:
+        """Register a symbol (a tile, a stick from folder 'tenbou', or a round marker with
+        MARKER_FOLDER) and return an SVG that references it."""
+        self.add(asset_name, folder)
+        sid = symbol_id(asset_name, folder)
         return (
             f'<svg width="{width}" height="{height}" aria-hidden="true" focusable="false">'
             f'<use xlink:href="#{sid}"/></svg>'

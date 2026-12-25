@@ -185,8 +185,8 @@ class TestPaifuBlock:
         assert '"theme":"dark","kan":"inner"' in out
         # Every tile the viewer may draw is in the page sprite, once.
         assert out.count('class="mahjong-sprite"') == 1
-        assert out.count('<symbol id="mj-dark-1m"') == 1
-        assert '<symbol id="mj-dark-0p"' in out
+        assert out.count('<symbol id="mj-default-1m"') == 1
+        assert '<symbol id="mj-default-0p"' in out
         assert '<symbol id="mj-tenbou-1000"' in out
 
     def test_paifu_notes_render_inline_markdown(self):
@@ -207,7 +207,7 @@ class TestPaifuBlock:
         assert "\x02" not in note
         assert plain == "Sasaki riichis on 6 Man, see the rules *really*"
         # The inline tile's symbol is in the page sprite.
-        assert '<symbol id="mj-light-6m"' in out
+        assert '<symbol id="mj-default-6m"' in out
 
     def test_paifu_notes_get_mkdocs_relative_links(self):
         # MkDocs rewrites page.md links with a treeprocessor named relpath; notes run it too.

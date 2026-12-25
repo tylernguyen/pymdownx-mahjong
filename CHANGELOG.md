@@ -6,6 +6,10 @@
 
 - feat: sanma support
 
+### Changed
+
+- perf: one drawing per tile for both themes, recoloured by CSS (smaller pages)
+
 ### Fixed
 
 - fix: paifu notes mentioning `tenhou-user:` no longer turn the block into a tenhou chart

@@ -181,7 +181,7 @@ class TestMahjongExtension:
 
     def test_inline_meld_symbols_join_the_page_sprite(self, md):
         out = md.convert(":1m: `mj:(123m<)`")
-        assert out.count('<symbol id="mj-light-1m"') == 1
+        assert out.count('<symbol id="mj-default-1m"') == 1
 
     def test_extension_registered_for_superfences(self, md):
         assert any(isinstance(ext, MahjongExtension) for ext in md.registeredExtensions)
@@ -195,8 +195,8 @@ class TestPageSprite:
         md = self._md()
         out = md.convert(":1m: and :1m2m:\n\n```mahjong\n111m\n```\n\n```mahjong\n1m\n```")
 
-        assert out.count('<symbol id="mj-light-1m"') == 1
-        assert out.count('<symbol id="mj-light-2m"') == 1
+        assert out.count('<symbol id="mj-default-1m"') == 1
+        assert out.count('<symbol id="mj-default-2m"') == 1
         assert out.count('class="mahjong-sprite"') == 1
         assert out.startswith('<div aria-hidden="true" class="mahjong-sprite"')
 
@@ -205,8 +205,8 @@ class TestPageSprite:
         md = markdown.Markdown(extensions=["toc", "pymdownx_mahjong"])
         out = md.convert("# Title :1m:\n\n:2p:")
 
-        assert '<symbol id="mj-light-1m"' in out
-        assert '<symbol id="mj-light-2p"' in out
+        assert '<symbol id="mj-default-1m"' in out
+        assert '<symbol id="mj-default-2p"' in out
         assert "mahjong-sprite" not in md.toc
 
     def test_sprite_does_not_hide_first_heading(self, md):
@@ -227,8 +227,8 @@ class TestPageSprite:
         md.convert(":1m:")
         out = md.reset().convert(":2p:")
 
-        assert "mj-light-1m" not in out
-        assert '<symbol id="mj-light-2p"' in out
+        assert "mj-default-1m" not in out
+        assert '<symbol id="mj-default-2p"' in out
 
     def test_no_sprite_without_tiles(self):
         md = self._md()
@@ -303,8 +303,8 @@ class TestConfigPropagation:
     def test_inline_tiles_use_theme(self, text):
         out = self._md(theme="dark").convert(text)
         assert "mahjong-theme-dark" in out
-        assert '<symbol id="mj-dark-1m"' in out
-        assert "mj-light-1m" not in out
+        assert '<symbol id="mj-default-1m"' in out
+        assert "mahjong-tile-light" not in out
 
     def test_config_does_not_leak_between_instances(self):
         dark = self._md(theme="dark")

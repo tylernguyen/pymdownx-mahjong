@@ -138,8 +138,9 @@ class TestRendererConfiguration:
         hand = parse_hand("1m")
         html = renderer.render(hand)
 
-        assert 'class="mahjong-tile-light"' in html
-        assert 'class="mahjong-tile-dark"' in html
+        # One adaptive drawing: the stylesheet sets its colours for the page's scheme.
+        assert html.count("<use ") == 1
+        assert "mahjong-tile-dark" not in html
         # auto theme: no theme class on the container
         assert "mahjong-theme-" not in html.split(">")[0]
 
@@ -186,30 +187,30 @@ class TestSprite:
         renderer = MahjongRenderer(theme="light")
         html = renderer.render(parse_hand("111m"))
 
-        assert html.count('<symbol id="mj-light-1m"') == 1
-        assert html.count('<use xlink:href="#mj-light-1m"/>') == 3
+        assert html.count('<symbol id="mj-default-1m"') == 1
+        assert html.count('<use xlink:href="#mj-default-1m"/>') == 3
 
-    def test_auto_theme_references_both_themes(self):
+    def test_auto_theme_draws_one_adaptive_tile(self):
         html = MahjongRenderer(theme="auto").render(parse_hand("1m"))
 
-        assert '<symbol id="mj-light-1m"' in html
-        assert '<symbol id="mj-dark-1m"' in html
+        assert html.count('<symbol id="mj-default-1m"') == 1
+        assert html.count("<use ") == 1
 
     @pytest.mark.parametrize("theme", ["light", "dark"])
     def test_white_dragon_has_an_empty_face(self, theme):
         """Its artwork is a self-closing <svg/>, unlike every other tile's."""
         html = MahjongRenderer(theme=theme).render(parse_hand("5z"))
 
-        assert re.search(rf'<symbol id="mj-{theme}-5z" viewBox="[^"]+"></symbol>', html)
+        assert re.search(r'<symbol id="mj-default-5z" viewBox="[^"]+"></symbol>', html)
 
     def test_shared_sprite_is_not_embedded(self):
         sprite = TileSprite()
         html = MahjongRenderer(theme="light").render(parse_hand("1m2p"), sprite=sprite)
 
         assert "<symbol" not in html
-        assert 'href="#mj-light-1m"' in html
-        assert '<symbol id="mj-light-1m"' in sprite.render()
-        assert '<symbol id="mj-light-2p"' in sprite.render()
+        assert 'href="#mj-default-1m"' in html
+        assert '<symbol id="mj-default-1m"' in sprite.render()
+        assert '<symbol id="mj-default-2p"' in sprite.render()
 
     def test_output_is_deterministic(self):
         renderer = MahjongRenderer(theme="auto")
@@ -223,8 +224,8 @@ class TestSprite:
         ids = re.findall(r'id="([^"]+)"', html)
 
         assert len(ids) == len(set(ids))
-        assert all(i.startswith(("mj-light-1p", "mj-light-2p")) for i in ids)
-        assert 'xlink:href="#mj-light-1p-' in html
+        assert all(i.startswith(("mj-default-1p", "mj-default-2p")) for i in ids)
+        assert 'xlink:href="#mj-default-1p-' in html
 
     def test_no_plain_fragment_hrefs(self):
         """Zensical's blog rewrites href="#..." in excerpts to point at the post, blanking tiles."""
