@@ -168,8 +168,7 @@ Figures are written in a `mahjong` fenced code block, with additional options to
 - default hand can be written without an option but also accepts `hand` as an option.
 - `dora`: renders dora indicator(s) as a dead-wall block.
 - `riichi`: indicate number of riichi sticks in the pot.
-- `round`: round wind and hand number, e.g. `S2`. Can include the honba instead of a `honba` option, e.g. `S2-1`.
-- `honba`: if honba info is not written in round, this can explicitly set it
+- `round`: round wind and hand number, e.g. `S2`, followed by the honba, if any, e.g. `S2-1`.
 - `remaining`: indicate live tiles remaining in the wall. A full table render counts them automatically; `disabled` turns the count off.
 - `seat` and `score`: wind marker and score. Score shows delta from starting on hover, and on a table a card of its gap to each other player. It also supports loans, `7000(10000)` is 7000 after borrowing 10000. The loan shows beside the delta on hover.
 - `name`: the player's name, shown under the score.
@@ -181,12 +180,11 @@ Figures are written in a `mahjong` fenced code block, with additional options to
 5511122z [3333z] (444+4z>)
 draw: 2z
 discards: 123456m123456p123456s567z
-round: S2
+round: S2-1
 remaining: 2
 score: 20000
 dora: 0m 0p 0s
 riichi: 1
-honba: 1
 seat: east
 title: Daisuushii Tsuuiisou
 ```
@@ -196,12 +194,11 @@ title: Daisuushii Tsuuiisou
 5511122z [3333z] (444+4z>)
 draw: 2z
 discards: 123456m123456p123456s567z
-round: S2
+round: S2-1
 remaining: 2
 score: 20000
 dora: 0m 0p 0s
 riichi: 1
-honba: 1
 seat: east
 title: Daisuushii Tsuuiisou
 ```
@@ -228,7 +225,6 @@ seat: east
 score: 23800
 name: Futoshi Watanabe
 riichi: 1
-honba: 0
 shimo.score: 41000
 shimo.name: Tomohiro Miura
 shimo.hand: (234p<) (777z^)
@@ -265,7 +261,6 @@ seat: east
 score: 23800
 name: Futoshi Watanabe
 riichi: 1
-honba: 0
 shimo.score: 41000
 shimo.name: Tomohiro Miura
 shimo.hand: (234p<) (777z^)

@@ -842,7 +842,7 @@ class TestTable:
         assert _owning_player("mahjong-sticks", html) == "self"
 
     def test_sticks_with_explicit_east_opponent(self):
-        html = _block_html("123m\nhonba: 2\nkami.hand:\nkami.seat: east")
+        html = _block_html("123m\nround: E1-2\nkami.hand:\nkami.seat: east")
 
         assert _owning_player("mahjong-sticks", html) == "kami"
 
@@ -917,7 +917,7 @@ class TestEmptyBottomPlayer:
     def test_bottom_area_kept_with_content(self, option):
         assert "mahjong-player-self" in _block_html(f"{option}\ntoimen.discards: 2m")
 
-    @pytest.mark.parametrize("option", ["riichi: 1", "honba: 1"])
+    @pytest.mark.parametrize("option", ["riichi: 1", "round: E1-1"])
     def test_inferred_wind_shown_with_sticks(self, option):
         html = _block_html(f"{option}\ntoimen.seat: west\ntoimen.discards: 2m")
 

@@ -92,7 +92,7 @@ class TestSuperfencesFormatter:
         assert html.split('class="mahjong-hand-row"')[0].count('data-tile="2m"') == 1
 
     def test_honba_and_riichi(self):
-        html = _format("123m\nriichi: 1\nhonba: 2")
+        html = _format("123m\nriichi: 1\nround: E1-2")
 
         assert 'class="mahjong-sticks"' in html
         assert 'aria-label="Riichi sticks: 1"' in html

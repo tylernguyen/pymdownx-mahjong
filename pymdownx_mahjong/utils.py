@@ -421,10 +421,6 @@ def _apply_discards(hand: Hand, parser: MahjongParser, value: str) -> None:
     hand.discards = _parse_option_tiles("discards", parser.parse_discards, value)
 
 
-def _apply_honba(hand: Hand, _parser: MahjongParser, value: str) -> None:
-    hand.honba = _parse_count("honba", value)
-
-
 def _apply_riichi(hand: Hand, _parser: MahjongParser, value: str) -> None:
     hand.riichi = _parse_count("riichi", value)
 
@@ -520,7 +516,6 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
     "dora": _apply_dora,
     "draw": _apply_draw,
     "discards": _apply_discards,
-    "honba": _apply_honba,
     "riichi": _apply_riichi,
     "seat": _apply_seat,
     "score": _apply_score,
@@ -536,11 +531,9 @@ _OPTION_KEYS: Final[tuple[str, ...]] = ("title", *_OPTION_APPLIERS)
 
 
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:
-    """Apply parsed options (players, dora, draw, discards, honba, riichi, seat, score, name,
+    """Apply parsed options (players, dora, draw, discards, riichi, seat, score, name,
     starting_score, round, remaining, kita) to a hand. Returns error messages."""
     errors: list[str] = []
-    if "honba" in options and "-" in options.get("round", ""):
-        errors.append(f"Honba given twice: honba: {options['honba']} and round: {options['round']}")
     for key, apply_option in _OPTION_APPLIERS.items():
         if key in options:
             try:

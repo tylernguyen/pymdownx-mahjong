@@ -200,7 +200,7 @@ class TestDiscardsOption:
 
 class TestSticksOptions:
     def test_honba_and_riichi(self):
-        hand, _, _ = parse_hand_block("123m\nhonba: 3\nriichi: 1", MahjongParser())
+        hand, _, _ = parse_hand_block("123m\nround: E1-3\nriichi: 1", MahjongParser())
 
         assert hand.honba == 3
         assert hand.riichi == 1
@@ -213,9 +213,9 @@ class TestSticksOptions:
 
     @pytest.mark.parametrize("value", ["x", "-1", "1.5", "", "²"])
     def test_invalid_value(self, value):
-        errors = apply_hand_options(Hand(), MahjongParser(), {"honba": value})
+        errors = apply_hand_options(Hand(), MahjongParser(), {"riichi": value})
 
-        assert errors == [f"Invalid honba value: expected a non-negative integer, got {value!r}"]
+        assert errors == [f"Invalid riichi value: expected a non-negative integer, got {value!r}"]
 
     @pytest.mark.parametrize(("value", "wind"), [("east", "east"), ("S", "south"), ("West", "west"), ("n", "north")])
     def test_seat(self, value, wind):
@@ -502,15 +502,15 @@ class TestRoundAndRemaining:
             f"(e.g. E1, south 2, S2-1), got {value!r}"
         ]
 
-    @pytest.mark.parametrize("honba", ["1", "0"])
-    def test_honba_in_round_and_option_conflict(self, honba):
-        with pytest.raises(ParseError, match="Honba given twice"):
-            parse_hand_block(f"123m\nround: S2-1\nhonba: {honba}", MahjongParser())
+    def test_round_without_honba_has_none(self):
+        hand, _, _ = parse_hand_block("123m\nround: S2", MahjongParser())
 
-    def test_round_without_honba_keeps_honba_option(self):
-        hand, _, _ = parse_hand_block("123m\nround: S2\nhonba: 3", MahjongParser())
+        assert (hand.round_number, hand.honba) == (2, 0)
 
-        assert (hand.round_number, hand.honba) == (2, 3)
+    def test_honba_option_is_gone(self):
+        # The honba is written in round (S2-1), not as an option of its own.
+        with pytest.raises(ParseError, match="Unknown option 'honba'"):
+            parse_hand_block("123m\nround: S2\nhonba: 1", MahjongParser())
 
     @pytest.mark.parametrize("value", ["0", "35", "70"])
     def test_remaining_parsed(self, value):
@@ -669,7 +669,7 @@ class TestHandLimits:
     def test_inline_notation_has_no_limit(self):
         assert len(MahjongParser().parse("123456789m123456p").closed_tiles) == 15
 
-    @pytest.mark.parametrize("option", ["honba", "score", "remaining"])
+    @pytest.mark.parametrize("option", ["riichi", "score", "remaining"])
     def test_absurdly_long_number_is_a_parse_error(self, option):
         with pytest.raises(ParseError, match=f"Invalid {option} value"):
             parse_hand_block(f"123m\n{option}: {'1' * 5000}", MahjongParser())
@@ -855,7 +855,7 @@ class TestScoreTotal:
             parse_hand_block("123m\nkami.score: 7000(5000)", MahjongParser())
 
     def test_honba_does_not_count(self):
-        assert _scored_table(25000, 25000, 25000, 25000, "honba: 3").honba == 3
+        assert _scored_table(25000, 25000, 25000, 25000, "round: E1-3").honba == 3
 
     def test_no_check_without_every_score(self):
         # Only three of the four scores are known, so the total can't be.
