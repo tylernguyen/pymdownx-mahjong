@@ -913,6 +913,22 @@ symbol[id^="mj-marker-"] {
     --mahjong-table-inset: calc(var(--mahjong-tile-width) * 0.25);
 }
 
+/* Text on a table_color table is black or white, whichever reads better on that color
+   (white below OKLCH lightness 0.56, where the two contrast equally), instead of the
+   page's text color. The badges, center panel and score changes are derived from it. */
+@supports (color: oklch(from red l c h)) {
+    .mahjong-table-filled {
+        --mahjong-table-ink: oklch(from var(--mahjong-table-bg) round(1.06 - l, 1) 0 0);
+        --mahjong-caption-color: var(--mahjong-table-ink);
+        --mahjong-seat-bg: color-mix(in oklab, var(--mahjong-table-ink) 22%, var(--mahjong-table-bg));
+        --mahjong-table-center-bg: color-mix(in oklab, var(--mahjong-table-ink) 12%, transparent);
+        /* Dark green and red on a light table, light ones on a dark table. */
+        --mahjong-delta-positive: oklch(from var(--mahjong-table-bg) calc(0.45 + 0.4 * round(1.06 - l, 1)) 0.17 150);
+        --mahjong-delta-negative: oklch(from var(--mahjong-table-bg) calc(0.48 + 0.3 * round(1.06 - l, 1)) 0.2 25);
+        color: var(--mahjong-table-ink);
+    }
+}
+
 .mahjong-hand:has(.mahjong-table),
 .md-typeset .mahjong-hand:has(.mahjong-table) {
     container-type: inline-size;

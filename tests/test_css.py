@@ -34,8 +34,8 @@ def test_sideways_face_down_discard_has_its_edge_on_each_seat(seat):
 @pytest.mark.parametrize("sign", ["positive", "negative"])
 def test_score_delta_colors(sign):
     assert f".mahjong-score-delta-{sign} {{\n    color: var(--mahjong-delta-{sign});" in CSS
-    # Once in :root and once for dark schemes, plus the use above.
-    assert CSS.count(f"--mahjong-delta-{sign}:") == 2
+    # Once in :root, once for dark schemes and once for table_color tables, plus the use above.
+    assert CSS.count(f"--mahjong-delta-{sign}:") == 3
 
 
 def test_score_stays_beside_the_wind_marker():
