@@ -21,6 +21,7 @@ class MahjongExtension(markdown.Extension):
     def __init__(self, **kwargs: Any) -> None:
         self.config = {
             "theme": ["auto", "Color theme: 'light', 'dark', or 'auto'"],
+            "tiles": ["default", "Tile art: 'default' or 'vintage'"],
             "enable_inline": ["true", "Enable inline tile syntax (:1m:)"],
             "closed_kan_style": ["outer", "Closed kan style: 'outer' or 'inner'"],
             "tile_back_color": ["", "CSS color for the backs of face-down tiles (default: the stylesheet's)"],

@@ -25,6 +25,9 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 THEMES: Final[tuple[str, ...]] = ("auto", "light", "dark")
+# The tile art: each set's assets folder. Every set is one drawing for both themes, its colours CSS
+# variables the stylesheet sets per theme.
+TILES: Final[tuple[str, ...]] = ("default", "vintage")
 CLOSED_KAN_STYLES: Final[tuple[str, ...]] = ("outer", "inner")
 
 # A CSS color for tile_back_color and table_color: hex (#e7b246), a named color (teal), or a color function
@@ -195,6 +198,7 @@ class MahjongRenderer:
         """
         return cls(
             theme=config.get("theme", "auto"),
+            tiles=config.get("tiles") or "default",
             closed_kan_style=config.get("closed_kan_style", "outer"),
             css_class=css_class,
             tile_back_color=config.get("tile_back_color"),
@@ -208,9 +212,12 @@ class MahjongRenderer:
         css_class: str = "mahjong-hand",
         tile_back_color: str | None = None,
         table_color: str | None = None,
+        tiles: str = "default",
     ) -> None:
         if theme not in THEMES:
             raise ValueError(f"Invalid theme {theme!r} (expected one of: {', '.join(THEMES)})")
+        if tiles not in TILES:
+            raise ValueError(f"Invalid tiles {tiles!r} (expected one of: {', '.join(TILES)})")
         if closed_kan_style not in CLOSED_KAN_STYLES:
             raise ValueError(
                 f"Invalid closed_kan_style {closed_kan_style!r} (expected one of: {', '.join(CLOSED_KAN_STYLES)})"
@@ -219,7 +226,7 @@ class MahjongRenderer:
         table_color = self._css_color("table_color", table_color)
         self.theme = theme
         # The tile art's assets folder (its symbols' theme), and tiles drawn from another: asset -> folder.
-        self.tiles = "default"
+        self.tiles = tiles
         self.overrides: dict[str, str] = {}
         self.css_class = css_class
         self.closed_kan_style = closed_kan_style

@@ -5,6 +5,7 @@
 ### Added
 
 - feat: sanma support
+- feat: vintage tiles
 
 ### Changed
 

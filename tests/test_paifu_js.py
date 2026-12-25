@@ -85,6 +85,9 @@ def test_sanma_matches():
     _assert_same_boards(link, MahjongRenderer(theme="light"), steps_per_round=(0, 20, 40, -2, -1))
 
 
+@pytest.mark.parametrize("theme", ["light", "dark", "auto"])
+def test_vintage_tiles_match(theme):
+    _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme, tiles="vintage"), steps_per_round=(0, 63))
 
 
 def test_hidden_tsumogiri_matches():

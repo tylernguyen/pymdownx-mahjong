@@ -67,6 +67,7 @@ toggle.name = "Dark Mode Enabled. Click to Toggle Automatic Mode."
 [project.markdown_extensions.pymdownx_mahjong]
 theme = "auto"
 closed_kan_style = "outer"
+tiles = "default"
 [project.markdown_extensions.pymdownx.superfences]
 custom_fences = [
   { name = "mahjong", class = "mahjong", format = "pymdownx_mahjong.superfences_formatter" }
