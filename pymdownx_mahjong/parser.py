@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Final
 from .tiles import get_tile_info
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
     from .tiles import TileInfo
 
 
@@ -178,14 +180,28 @@ def _strip_separators(notation: str) -> str:
     return notation.replace("_", "").replace(" ", "").replace("|", "")
 
 
+@dataclass(frozen=True)
+class Issue:
+    """One problem in a block: its message, and the option it's about (e.g. "seat" or
+    "shimo.hand"), when that's known."""
+
+    message: str
+    key: str | None = None
+
+
 class ParseError(Exception):
-    """Exception raised when parsing fails."""
+    """Exception raised when parsing fails, holding each problem found (its message is all of
+    theirs, joined by "; ")."""
+
+    def __init__(self, message: str = "", *, key: str | None = None, issues: Iterable[Issue] = ()) -> None:
+        self.issues: tuple[Issue, ...] = tuple(issues) or (Issue(message, key),)
+        super().__init__("; ".join(issue.message for issue in self.issues))
 
 
-def raise_if_errors(errors: list[str]) -> None:
-    """Raise a ParseError combining ``errors``, if there are any."""
+def raise_if_errors(errors: Sequence[str | Issue]) -> None:
+    """Raise a ParseError holding ``errors``, if there are any."""
     if errors:
-        raise ParseError("; ".join(errors))
+        raise ParseError(issues=(error if isinstance(error, Issue) else Issue(error) for error in errors))
 
 
 class MahjongParser:

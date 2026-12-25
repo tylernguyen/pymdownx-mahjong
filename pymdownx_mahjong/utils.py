@@ -20,6 +20,7 @@ from .parser import (
     SEAT_WIND_KANJI,
     SEAT_WINDS,
     Hand,
+    Issue,
     MahjongParser,
     ParseError,
     Tile,
@@ -198,26 +199,38 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
 
     player_options = _split_player_options(options)
 
-    hand = parser.parse(notation) if notation else Hand()
+    option_errors: list[str | Issue] = []
+    try:
+        hand = parser.parse(notation) if notation else Hand()
+    except ParseError as e:
+        # Reported with the options' problems, so a block shows them all at once.
+        option_errors += [Issue(issue.message, "hand") for issue in e.issues]
+        hand = Hand()
 
-    option_errors = apply_hand_options(hand, parser, options)
+    option_errors += _option_issues(hand, parser, options)
 
     size = _hand_size(hand)
     if size > _MAX_TILES_HELD:
         option_errors.append(
-            f"Hand has {size} tiles counting each meld as 3 and any draw (expected at most {_MAX_TILES_HELD})"
+            Issue(
+                f"Hand has {size} tiles counting each meld as 3 and any draw (expected at most {_MAX_TILES_HELD})",
+                "hand",
+            )
         )
 
     for seat, seat_options in player_options.items():
         if seat not in opponent_seats(hand.players):
-            option_errors.append(f"{seat}: nobody sits across the table with 3 players")
+            option_errors.append(Issue(f"{seat}: nobody sits across the table with 3 players", f"{seat}."))
             continue
         try:
             opponent = _parse_opponent_hand(seat_options.get("hand", ""), parser)
         except ParseError as e:
-            option_errors.append(f"{seat}: {e}")
+            option_errors.extend(Issue(f"{seat}: {issue.message}", f"{seat}.hand") for issue in e.issues)
             continue
-        option_errors.extend(f"{seat}: {error}" for error in apply_hand_options(opponent, parser, seat_options))
+        option_errors.extend(
+            Issue(f"{seat}: {issue.message}", f"{seat}.{issue.key}")
+            for issue in _option_issues(opponent, parser, seat_options)
+        )
         hand.opponents[seat] = opponent
 
     option_errors.extend(_check_player_count(hand))
@@ -554,11 +567,16 @@ _OPTION_KEYS: Final[tuple[str, ...]] = ("title", *_OPTION_APPLIERS)
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:
     """Apply parsed options (players, dora, draw, discards, riichi, seat, score, name,
     starting_score, round, remaining, kita) to a hand. Returns error messages."""
-    errors: list[str] = []
+    return [issue.message for issue in _option_issues(hand, parser, options)]
+
+
+def _option_issues(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[Issue]:
+    """Apply options to a hand, returning a problem for each option that couldn't be applied."""
+    issues: list[Issue] = []
     for key, apply_option in _OPTION_APPLIERS.items():
         if key in options:
             try:
                 apply_option(hand, parser, options[key])
             except ParseError as e:
-                errors.append(str(e))
-    return errors
+                issues.extend(Issue(issue.message, key) for issue in e.issues)
+    return issues

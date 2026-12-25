@@ -8,9 +8,14 @@
     --mahjong-caption-color: #000;
     --mahjong-delta-negative: #b91c1c;
     --mahjong-delta-positive: #15803d;
-    --mahjong-error-bg: #fee2e2;
-    --mahjong-error-border: #ef4444;
+    --mahjong-error-bg: #fef2f2;
+    --mahjong-error-title: #991b1b;
+    --mahjong-error-icon: #dc2626;
+    --mahjong-error-border: #fecaca;
     --mahjong-error-color: #991b1b;
+    --mahjong-error-accent: #dc2626;
+    --mahjong-error-mark: #fde2e2;
+    --mahjong-error-code: rgb(0 0 0 / 5%);
     --mahjong-paifu-call: #2563eb;
     --mahjong-paifu-deal-in: #dc2626;
     --mahjong-paifu-kan: #9333ea;
@@ -51,9 +56,15 @@
     --mahjong-caption-color: #fff;
     --mahjong-delta-negative: #f87171;
     --mahjong-delta-positive: #4ade80;
-    --mahjong-error-bg: #450a0a;
-    --mahjong-error-border: #dc2626;
-    --mahjong-error-color: #fca5a5;
+    /* A solid red title bar (the light theme's red) with white text. */
+    --mahjong-error-bg: #dc2626;
+    --mahjong-error-title: #fff;
+    --mahjong-error-icon: #fff;
+    --mahjong-error-border: #742328;
+    --mahjong-error-color: #ec8888;
+    --mahjong-error-accent: #e66363;
+    --mahjong-error-mark: #572228;
+    --mahjong-error-code: rgb(255 255 255 / 7%);
     --mahjong-paifu-call: #60a5fa;
     --mahjong-paifu-deal-in: #f87171;
     --mahjong-paifu-kan: #c084fc;
@@ -2662,19 +2673,91 @@ a.mahjong-history-game {
 }
 
 /* Error display */
+/* A block that couldn't be drawn: a title, then a row per problem with the block's line it's
+   about (its bad value marked) and the message. */
 .mahjong-error {
-    display: inline-block;
-    padding: 0.75em 1em;
-    background: var(--mahjong-error-bg);
+    display: grid;
+    /* Shared by every row, so their lines and messages line up. */
+    grid-template-columns: 2em minmax(0, max-content) minmax(12em, 1fr);
+    margin: 1em 0;
     border: 1px solid var(--mahjong-error-border);
-    border-radius: 4px;
-    color: var(--mahjong-error-color);
-    font-family: monospace;
-    font-size: 0.9em;
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 0.85em;
+    line-height: 1.45;
 }
 
-.mahjong-error strong {
-    color: var(--mahjong-error-border);
+.mahjong-error-title {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 0.45em;
+    align-items: center;
+    padding: 0.45em 0.8em;
+    background: var(--mahjong-error-bg);
+    color: var(--mahjong-error-title);
+    font-weight: 600;
+}
+
+.mahjong-error-icon {
+    flex: none;
+    color: var(--mahjong-error-icon);
+}
+
+.mahjong-error-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 0.75em;
+    align-items: baseline;
+    padding: 0.45em 0.8em;
+    border-top: 1px solid var(--mahjong-error-border);
+}
+
+.mahjong-error-general .mahjong-error-message {
+    grid-column: 2 / -1;
+}
+
+.mahjong-error-line {
+    color: var(--mahjong-error-color);
+    opacity: 0.7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.mahjong-error .mahjong-error-source {
+    justify-self: start;
+    padding: 0.1em 0.45em;
+    border-radius: 3px;
+    background: var(--mahjong-error-code);
+    color: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.95em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mahjong-error-source mark {
+    padding: 0 0.1em;
+    border-radius: 2px;
+    background: var(--mahjong-error-mark);
+    outline: 1px solid var(--mahjong-error-accent);
+    color: inherit;
+}
+
+.mahjong-error-message b {
+    color: var(--mahjong-error-accent);
+}
+
+/* On a narrow screen, the message goes under its line. */
+@media (max-width: 600px) {
+    .mahjong-error {
+        grid-template-columns: 2em minmax(0, 1fr);
+    }
+
+    .mahjong-error-message {
+        grid-column: 2;
+    }
 }
 
 /* Responsive adjustments for mobile devices */

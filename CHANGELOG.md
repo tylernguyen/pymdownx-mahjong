@@ -12,6 +12,7 @@
 
 - perf: one drawing per tile for both themes, recoloured by CSS (smaller pages)
 - feat: `round` and `seat` accept kanji (e.g. `南二-1`, `東`)
+- feat: error box lists each problem with the line and value at fault
 - feat!: `honba` option removed; write the honba in `round` (e.g. `S2-1`)
 
 ### Fixed

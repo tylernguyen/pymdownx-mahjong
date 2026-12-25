@@ -5,9 +5,9 @@ Provides custom fence formatter and validator for use with pymdownx.superfences.
 
 from __future__ import annotations
 
-from html import escape
 from typing import Any
 
+from .errors import render_error
 from .extension import MahjongExtension
 from .history import is_history_block, render_history
 from .paifu import is_paifu_block, render_paifu
@@ -82,19 +82,19 @@ def superfences_formatter(
         try:
             return render_paifu(source, renderer, sprite=ext.sprite if ext else None, md=md)
         except ParseError as e:
-            return _error_block(str(e))
+            return render_error(e, source)
 
     if is_history_block(source):
         try:
             return render_history(source)
         except ParseError as e:
-            return _error_block(str(e))
+            return render_error(e, source)
 
     try:
         # Unstripped: a discards option's continuation lines are judged by indentation.
         hand, block_options, notation = parse_hand_block(source, parser)
     except ParseError as e:
-        return _error_block(str(e))
+        return render_error(e, source)
 
     return renderer.render(
         hand,
@@ -111,7 +111,3 @@ def _find_extension(md: Any) -> MahjongExtension | None:
         if isinstance(ext, MahjongExtension):
             return ext
     return None
-
-
-def _error_block(message: str) -> str:
-    return f'<div class="mahjong-error"><strong>Mahjong Error:</strong> {escape(message)}</div>'

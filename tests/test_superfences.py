@@ -9,7 +9,6 @@ import pytest
 
 import pymdownx_mahjong.superfences as sf
 from pymdownx_mahjong.superfences import (
-    _error_block,
     _SuperfencesState,
     configure_superfences,
     superfences_formatter,
@@ -135,16 +134,6 @@ class TestConfigureSuperfences:
             configure_superfences(theme="Dark")
 
 
-class TestErrorBlock:
-    def test_error_block(self):
-        html = _error_block("<script>alert('xss')</script>")
-
-        assert 'class="mahjong-error"' in html
-        assert "<strong>Mahjong Error:</strong>" in html
-        assert "&lt;script&gt;" in html
-        assert "<script>" not in html
-
-
 class TestTableBlock:
     def test_table_block_renders(self):
         html = _format("123m\nseat: south\ndora: 1z\nround: E1\nshimo.hand:\ntoimen.hand:\nkami.hand:")
@@ -157,7 +146,7 @@ class TestTableBlock:
         html = _format("123m\nshimo.hand: 15")
 
         assert 'class="mahjong-error"' in html
-        assert "shimo: Invalid tile notation: 15 (did you forget a suit?)" in html
+        assert "shimo: Invalid tile notation: 15 (did you forget a suit?)" in re.sub(r"<[^>]+>", "", html)
 
 
 class TestPaifuBlock:
@@ -226,7 +215,7 @@ class TestPaifuBlock:
         html = _format("paifu: https://example.com/")
 
         assert 'class="mahjong-error"' in html
-        assert "Invalid paifu: expected a tenhou" in html
+        assert "Invalid paifu: expected a tenhou" in re.sub(r"<[^>]+>", "", html)
 
     def test_paifu_option_error(self):
         html = _format(f"paifu: {EXAMPLE_LINK}\ndora: 1m")
