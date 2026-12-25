@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from typing import Final
 
 from .mjlog import link_seat
-from .parser import ROUND_NUMBER_KANJI, SEAT_WIND_KANJI, ParseError, parse_int
+from .parser import ParseError, parse_int
 from .replay import PaifuRound
 from .tenhou import PLAYERS, SANMA
-from .utils import SEAT_VALUES, parse_bool, read_options, unquote
+from .utils import parse_bool, parse_round, read_options, unquote
 
 # Block options a paifu block accepts.
 _OPTION_KEYS: Final = ("paifu", "pov", "round", "open", "tsumogiri", "title", "names")
@@ -44,24 +44,6 @@ class PaifuNote:
 _NOTES_DIVIDER: Final = "---"
 # A note's first line: "<round> <step>: <text>", the round optional.
 _NOTE_LINE: Final = re.compile(r"(?:(?P<round>[^:]+?)\s+)?(?P<step>\d+)\s*:\s*(?P<text>.*)")
-# A note's round, as the round menu writes it (南二, 南二-1) or in English (S2, South 2, s2-1).
-_ROUND_NAME: Final = re.compile(
-    r"(?P<wind>[東南西北]|east|south|west|north|[eswn])\s*(?P<number>[1-4一二三四])(?:\s*-\s*(?P<honba>\d+))?",
-    re.IGNORECASE,
-)
-_WIND_NAMES: Final[dict[str, str]] = {**SEAT_VALUES, **{kanji: wind for wind, kanji in SEAT_WIND_KANJI.items()}}
-_NUMBER_NAMES: Final[dict[str, int]] = {
-    **{kanji: number for number, kanji in ROUND_NUMBER_KANJI.items()},
-    **{str(number): number for number in ROUND_NUMBER_KANJI},
-}
-
-
-def _round_key(name: str) -> tuple[str, int, int] | None:
-    """A note's round as (wind, number, honba), or None if it isn't a round's name."""
-    match = _ROUND_NAME.fullmatch(name.strip())
-    if not match:
-        return None
-    return (_WIND_NAMES[match["wind"].lower()], _NUMBER_NAMES[match["number"]], int(match["honba"] or 0))
 
 
 def _start_round(name: str | None, rounds: list[PaifuRound]) -> int:
@@ -73,7 +55,7 @@ def _start_round(name: str | None, rounds: list[PaifuRound]) -> int:
     keys = [rnd.key for rnd in rounds]
     if name is None:
         return keys.index(("east", 1, 0)) if ("east", 1, 0) in keys else 0
-    key = _round_key(name)
+    key = parse_round(name)
     if key not in keys:
         expected = ", ".join(map(_round_names, rounds))
         raise ParseError(f"Invalid round value: no round {name!r} in this log (expected one of: {expected})")
@@ -176,7 +158,7 @@ def parse_paifu_block(content: str) -> PaifuOptions:
         pov = seat if seat is not None else options["pov"]
         if isinstance(pov, int) and not 0 <= pov < PLAYERS:
             raise ParseError(f"Invalid pov value: expected a seat 0-3 or a player's name, got {options['pov']!r}")
-    if "round" in options and _round_key(options["round"]) is None:
+    if "round" in options and parse_round(options["round"]) is None:
         raise ParseError(
             f"Invalid round value: expected a round such as E1, South 2 or 南二-1, got {options['round']!r}"
         )
@@ -225,7 +207,7 @@ def _resolve_notes(notes: tuple[PaifuNote, ...], rounds: list[PaifuRound]) -> li
                     f"(e.g. '{labels[0]} {note.step}: ...'; rounds: {', '.join(map(_round_names, rounds))})"
                 )
             index = 0
-        elif (key := _round_key(note.round)) is None:
+        elif (key := parse_round(note.round)) is None:
             raise ParseError(
                 f"The note for {note.round} {note.step}: {note.round!r} isn't a round; write it as the round "
                 "menu does (南二, 南二-1 for 1 honba) or in English (S2, South 2, S2-1)"

@@ -217,7 +217,10 @@ class TestSticksOptions:
 
         assert errors == [f"Invalid riichi value: expected a non-negative integer, got {value!r}"]
 
-    @pytest.mark.parametrize(("value", "wind"), [("east", "east"), ("S", "south"), ("West", "west"), ("n", "north")])
+    @pytest.mark.parametrize(
+        ("value", "wind"),
+        [("east", "east"), ("S", "south"), ("West", "west"), ("n", "north"), ("南", "south"), ("北", "north")],
+    )
     def test_seat(self, value, wind):
         hand, _, _ = parse_hand_block(f"123m\nseat: {value}", MahjongParser())
 
@@ -472,7 +475,16 @@ class TestBoardOptions:
 class TestRoundAndRemaining:
     @pytest.mark.parametrize(
         ("value", "wind", "number"),
-        [("E1", "east", 1), ("S2", "south", 2), ("south 2", "south", 2), ("north4", "north", 4), ("w 3", "west", 3)],
+        [
+            ("E1", "east", 1),
+            ("S2", "south", 2),
+            ("south 2", "south", 2),
+            ("north4", "north", 4),
+            ("w 3", "west", 3),
+            ("東一", "east", 1),
+            ("南2", "south", 2),
+            ("西 三", "west", 3),
+        ],
     )
     def test_round_parsed(self, value, wind, number):
         hand = Hand()
@@ -483,7 +495,7 @@ class TestRoundAndRemaining:
 
     @pytest.mark.parametrize(
         ("value", "wind", "number", "honba"),
-        [("S2-1", "south", 2, 1), ("E1-0", "east", 1, 0), ("south 2 - 12", "south", 2, 12)],
+        [("S2-1", "south", 2, 1), ("E1-0", "east", 1, 0), ("south 2 - 12", "south", 2, 12), ("南二-1", "south", 2, 1)],
     )
     def test_round_with_honba_parsed(self, value, wind, number, honba):
         hand = Hand()
@@ -492,14 +504,14 @@ class TestRoundAndRemaining:
         assert (hand.round_wind, hand.round_number, hand.honba) == (wind, number, honba)
 
     @pytest.mark.parametrize(
-        "value", ["", "E", "E5", "E0", "2", "up 1", "東一", "S2-", "S2--1", "S2-x", "S2-1.5", "S-1", "-1"]
+        "value", ["", "E", "E5", "E0", "2", "up 1", "東五", "東", "S2-", "S2--1", "S2-x", "S2-1.5", "S-1", "-1"]
     )
     def test_invalid_round_reports_error(self, value):
         errors = apply_hand_options(Hand(), MahjongParser(), {"round": value})
 
         assert errors == [
             "Invalid round value: expected a wind and a number 1-4, optionally followed by '-' and the honba "
-            f"(e.g. E1, south 2, S2-1), got {value!r}"
+            f"(e.g. E1, south 2, S2-1, 南二-1), got {value!r}"
         ]
 
     def test_round_without_honba_has_none(self):

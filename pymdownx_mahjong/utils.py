@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 from collections.abc import Callable, Collection, Iterable
 from pathlib import Path
 from typing import Any, Final
@@ -13,8 +14,10 @@ from .parser import (
     OPPONENT_SEATS,
     PLAYERS,
     RIICHI_STICK_VALUE,
+    ROUND_NUMBER_KANJI,
     SANMA,
     SANMA_STARTING_SCORE,
+    SEAT_WIND_KANJI,
     SEAT_WINDS,
     Hand,
     MahjongParser,
@@ -35,6 +38,17 @@ _DISCARD_KEYS: Final = ("discards", *(f"{seat}.discards" for seat in OPPONENT_SE
 
 # Accepted seat values, lowercased: full names and their initials, e.g. "east" or "e".
 SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
+
+# A round, as the paifu's round menu writes it (南二, 南二-1) or in English (S2, South 2, s2-1).
+_ROUND_NAME: Final = re.compile(
+    r"(?P<wind>[東南西北]|east|south|west|north|[eswn])\s*(?P<number>[1-4一二三四])(?:\s*-\s*(?P<honba>\d+))?",
+    re.IGNORECASE,
+)
+_WIND_NAMES: Final[dict[str, str]] = {**SEAT_VALUES, **{kanji: wind for wind, kanji in SEAT_WIND_KANJI.items()}}
+_NUMBER_NAMES: Final[dict[str, int]] = {
+    **{kanji: number for number, kanji in ROUND_NUMBER_KANJI.items()},
+    **{str(number): number for number in ROUND_NUMBER_KANJI},
+}
 
 # Accepted values of the players option, lowercased: four players, or three (sanma).
 PLAYERS_VALUES: Final[dict[str, int]] = {
@@ -426,9 +440,12 @@ def _apply_riichi(hand: Hand, _parser: MahjongParser, value: str) -> None:
 
 
 def _apply_seat(hand: Hand, _parser: MahjongParser, value: str) -> None:
-    wind = SEAT_VALUES.get(value.lower())
+    wind = _WIND_NAMES.get(value.strip().lower())
     if not wind:
-        raise ParseError(f"Invalid seat value: expected one of east, south, west, north (or E, S, W, N), got {value!r}")
+        raise ParseError(
+            "Invalid seat value: expected one of east, south, west, north (or E, S, W, N, 東, 南, 西, 北),"
+            f" got {value!r}"
+        )
     hand.seat_wind = wind
 
 
@@ -457,21 +474,23 @@ def _apply_starting_score(hand: Hand, _parser: MahjongParser, value: str) -> Non
     hand.starting_score = _parse_count("starting_score", value)
 
 
+def parse_round(value: str) -> tuple[str, int, int] | None:
+    """A round as (wind, number, honba): 南二-1, 南2, S2-1, South 2, south2 (no honba is 0).
+    None if it isn't a round's name."""
+    match = _ROUND_NAME.fullmatch(value.strip())
+    if not match:
+        return None
+    return (_WIND_NAMES[match["wind"].lower()], _NUMBER_NAMES[match["number"]], int(match["honba"] or 0))
+
+
 def _apply_round(hand: Hand, _parser: MahjongParser, value: str) -> None:
-    # "S2", "south 2" or "south2": a wind, then a hand number 1-4, then optionally the honba: "S2-1".
-    round_part, has_honba, honba_part = (part.strip() for part in value.partition("-"))
-    wind_part, number_part = round_part[:-1].strip().lower(), round_part[-1:]
-    wind = SEAT_VALUES.get(wind_part)
-    honba = parse_int(honba_part) if has_honba else 0
-    if not (wind and number_part and number_part in "1234"[: hand.players] and honba is not None):
+    parsed = parse_round(value)
+    if parsed is None or parsed[1] > hand.players:
         raise ParseError(
-            f"Invalid round value: expected a wind and a number 1-{hand.players}, optionally followed by '-' and the honba "
-            f"(e.g. E1, south 2, S2-1), got {value!r}"
+            f"Invalid round value: expected a wind and a number 1-{hand.players}, optionally followed by '-' "
+            f"and the honba (e.g. E1, south 2, S2-1, 南二-1), got {value!r}"
         )
-    hand.round_wind = wind
-    hand.round_number = int(number_part)
-    if has_honba:
-        hand.honba = honba
+    hand.round_wind, hand.round_number, hand.honba = parsed
 
 
 def _apply_remaining(hand: Hand, _parser: MahjongParser, value: str) -> None:
