@@ -311,7 +311,13 @@ class MahjongParser:
             invalid_notation = True
 
         if invalid_notation:
-            errors.append(f"Invalid tile notation: {clean}")
+            opened, closed = sum(map(clean.count, "([")), sum(map(clean.count, ")]"))
+            if opened != closed:
+                # From the opening bracket, if there is one: (456p rather than 123m(456p.
+                start = min((clean.find(c) for c in "([" if c in clean), default=0)
+                errors.append(f"Mismatched brackets in meld: {clean[start:]}")
+            else:
+                errors.append(f"Invalid tile notation: {clean}")
 
         return tiles
 

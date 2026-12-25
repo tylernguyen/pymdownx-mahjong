@@ -379,14 +379,16 @@ def mjlog_to_json(xml: str, log_id: str = "") -> dict[str, Any]:
     """Convert a tenhou mjlog (XML) to the JSON log tenhou.net/6 ``#json=`` links carry.
 
     Raises:
-        ParseError: If it isn't a four-player mjlog
+        ParseError: If it isn't a valid mjlog
     """
     try:
         return _convert(xml, log_id)
     except ParseError:
         raise
     except (ValueError, KeyError, IndexError, TypeError) as e:
-        raise ParseError(f"Invalid tenhou log: {type(e).__name__}: {e}") from e
+        raise ParseError(
+            f"Invalid tenhou log: some of its data isn't as tenhou writes it ({type(e).__name__}: {e})"
+        ) from e
 
 
 def _convert(xml: str, log_id: str) -> dict[str, Any]:

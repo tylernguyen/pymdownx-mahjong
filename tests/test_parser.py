@@ -191,6 +191,13 @@ class TestMeldValidation:
         with pytest.raises(ParseError, match=re.escape(f"{message}")):
             MahjongParser().parse(notation)
 
+    @pytest.mark.parametrize(
+        ("notation", "shown"), [("123m (456p", "(456p"), ("[1111m", "[1111m"), ("123m 456p)", "123m456p)")]
+    )
+    def test_unclosed_bracket_rejected(self, notation, shown):
+        with pytest.raises(ParseError, match=re.escape(f"Mismatched brackets in meld: {shown}")):
+            MahjongParser().parse(notation)
+
     def test_face_down_tiles_not_allowed_in_meld(self):
         with pytest.raises(ParseError, match=re.escape("Invalid tile notation: (XXXz<)")):
             MahjongParser().parse("(XXXz<)")

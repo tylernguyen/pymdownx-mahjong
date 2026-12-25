@@ -194,7 +194,7 @@ class _Replay:
     def __init__(self, game: TenhouGame, rnd: TenhouRound, number: int) -> None:
         self.game = game
         self.round = rnd
-        self.where = f"Paifu round {number}"
+        self.where = f"Round {_round_label(rnd.wind, rnd.number, rnd.honba)} ({rnd.wind[0].upper()}{rnd.number})"
         self.players = rnd.players
         self.seats = [_Seat(closed=list(rnd.haipai[seat]), score=rnd.scores[seat]) for seat in range(self.players)]
         self.riichi = rnd.riichi_sticks
@@ -458,7 +458,12 @@ class _Replay:
             wins = []
             deltas = [0] * self.players
             for pair_deltas, detail in pairs:
-                if not (isinstance(pair_deltas, list) and len(pair_deltas) == self.players and isinstance(detail, list)):
+                if not (
+                    isinstance(pair_deltas, list)
+                    and len(pair_deltas) == self.players
+                    and isinstance(detail, list)
+                    and len(detail) >= 2
+                ):
                     raise ParseError(f"{self.where}: invalid win result {rnd.result!r}")
                 who, from_seat = detail[0], detail[1]
                 if not all(isinstance(seat, int) and 0 <= seat < self.players for seat in (who, from_seat)):

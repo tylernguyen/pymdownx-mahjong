@@ -19,6 +19,7 @@
 - fix: paifu notes mentioning `tenhou-user:` no longer turn the block into a tenhou chart
 - fix: refetch truncated tenhou logs, write caches atomically
 - fix: daiminkan and kakan dora are revealed after the discard, as on tenhou
+- fix: clearer error messages
 
 ## [0.5.1] - 2026-12-24
 

@@ -968,7 +968,7 @@ class TestRoundEnds:
     def test_malformed_results_are_errors(self, result):
         rnd = [*KAN_ROUND[:-1], result]
 
-        with pytest.raises(ParseError, match="Invalid paifu"):
+        with pytest.raises(ParseError, match=r"Invalid paifu|invalid win result"):
             render_paifu(f"paifu: {link_for(make_log([rnd]))}", MahjongRenderer())
 
 

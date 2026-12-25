@@ -219,7 +219,7 @@ class TestConvert:
             mjlog_to_json(_xml(_NO_TENPAI).replace('<UN n0="A" n1="B" n2="C" n3="D"/>', ""))
 
     def test_malformed_log(self):
-        with pytest.raises(ParseError, match="Invalid tenhou log: KeyError"):
+        with pytest.raises(ParseError, match=r"Invalid tenhou log: .*\(KeyError"):
             mjlog_to_json(MJLOG.replace('seed="0,0,0,0,0,23" ', "", 1))
 
     def test_rejects_other_xml(self):

@@ -361,7 +361,9 @@ def render_paifu(
     except ParseError:
         raise
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
-        raise ParseError(f"Invalid paifu log: {type(e).__name__}: {e}") from e
+        raise ParseError(
+            f"Invalid paifu log: some of its data isn't as tenhou writes it ({type(e).__name__}: {e})"
+        ) from e
     pov = _resolve_pov(_default_pov(options), game.names, log_names)
     title = options.title if options.title is not None else " — ".join(game.title)
     start = _start_round(options.round, rounds)

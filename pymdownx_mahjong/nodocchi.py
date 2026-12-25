@@ -192,7 +192,7 @@ def _download(name: str) -> str:
         with urllib.request.urlopen(request, timeout=_TIMEOUT) as response:
             data: bytes = response.read(_MAX_BYTES + 1)
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
-        raise ParseError(f"Couldn't fetch tenhou user {name!r}'s games from nodocchi.moe ({e})") from e
+        raise ParseError(f"Couldn't fetch the games of tenhou user {name!r} from nodocchi.moe ({e})") from e
     if len(data) > _MAX_BYTES:
         raise ParseError(f"nodocchi.moe's history for {name!r} is too large")
     text = data.decode("utf-8", errors="replace")

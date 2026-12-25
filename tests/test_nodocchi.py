@@ -155,7 +155,7 @@ class TestFetch:
 
     def test_network_error(self, monkeypatch):
         fail(monkeypatch)
-        with pytest.raises(ParseError, match="Couldn't fetch tenhou user 'nguyen'"):
+        with pytest.raises(ParseError, match="Couldn't fetch the games of tenhou user 'nguyen'"):
             fetch_history("nguyen")
 
     def test_not_json(self, monkeypatch):
@@ -189,7 +189,7 @@ class TestCache:
         cached.write_text(HISTORY, encoding="utf-8")
         fail(monkeypatch)
 
-        with pytest.raises(ParseError, match="Couldn't fetch tenhou user 'Nguyen'"):
+        with pytest.raises(ParseError, match="Couldn't fetch the games of tenhou user 'Nguyen'"):
             fetch_history("Nguyen")
 
     def test_unreadable_cache_is_fetched_again(self, server):

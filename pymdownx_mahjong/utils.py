@@ -143,6 +143,8 @@ def read_options(
         elif (error := check_key(key)) is not None:
             raise ParseError(error)
         if key in values and key not in repeatable:
+            if not colon and bare:
+                raise ParseError(f"Expected 'key: value', got: {line} (the {bare[0]} is on an earlier line)")
             name = bare[1] if bare and key == bare[0] else f"Option '{key}'"
             raise ParseError(f"{name} given more than once: {line}")
         values.setdefault(key, []).append(value.strip())
@@ -401,7 +403,7 @@ def _parse_option_tiles(key: str, parse: Callable[[str], list[Tile]], value: str
     try:
         return parse(value)
     except ParseError as e:
-        raise ParseError(f"Invalid {key} notation: {e}") from e
+        raise ParseError(f"{key}: {e}") from e
 
 
 def _parse_count(key: str, value: str) -> int:

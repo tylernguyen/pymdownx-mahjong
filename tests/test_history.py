@@ -1108,4 +1108,4 @@ class TestFormatter:
         html = self._convert("tenhou-user: someone-else")
 
         assert 'class="mahjong-error"' in html
-        assert "Couldn&#x27;t fetch tenhou user" in html
+        assert "Couldn&#x27;t fetch the games of tenhou user" in html

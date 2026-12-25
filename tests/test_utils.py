@@ -61,7 +61,7 @@ class TestParseBlockContent:
             parse_block_content("123m\ndoras: 5z")
 
     def test_second_notation_line_rejected(self):
-        with pytest.raises(ParseError, match="Hand notation given more than once: 456p"):
+        with pytest.raises(ParseError, match=r"Expected 'key: value', got: 456p \(the hand is on an earlier line\)"):
             parse_block_content("123m\n456p")
 
     def test_notation_line_and_hand_key_rejected(self):
@@ -84,7 +84,7 @@ class TestMultiLineDiscards:
         assert hand.discards[0].is_rotated
 
     def test_invalid_continuation_names_the_option(self):
-        with pytest.raises(ParseError, match="Invalid discards notation"):
+        with pytest.raises(ParseError, match="discards: Invalid tile notation"):
             parse_hand_block("discards: 1m\n  x", MahjongParser())
 
     def test_unindented_line_is_still_the_hand(self):
@@ -106,7 +106,7 @@ class TestMultiLineDiscards:
 
     @pytest.mark.parametrize("block", ["hand: 123m\n  456p", "123m\ndora: 1m\n  456p", "123m\nkami.hand: 1m\n  456p"])
     def test_other_options_do_not_continue(self, block):
-        with pytest.raises(ParseError, match="Hand notation given more than once: 456p"):
+        with pytest.raises(ParseError, match=r"Expected 'key: value', got: 456p \(the hand is on an earlier line\)"):
             parse_block_content(block)
 
 
@@ -136,14 +136,14 @@ class TestApplyHandOptions:
         hand = Hand()
         errors = apply_hand_options(hand, MahjongParser(), {"dora": "8z"})
 
-        assert "Invalid dora notation" in errors[0]
+        assert "dora: Invalid tile" in errors[0]
         assert len(hand.dora_indicators) == 0
 
     def test_invalid_draw_reports_error(self):
         hand = Hand()
         errors = apply_hand_options(hand, MahjongParser(), {"draw": "9z"})
 
-        assert "Invalid draw notation" in errors[0]
+        assert "draw: Invalid tile" in errors[0]
         assert hand.draw_tile is None
 
     def test_multi_tile_draw_reports_error(self):
@@ -190,7 +190,7 @@ class TestDiscardsOption:
             parse_hand_block(block, MahjongParser())
 
     def test_invalid_discards(self):
-        with pytest.raises(ParseError, match="Invalid discards notation"):
+        with pytest.raises(ParseError, match="discards: Invalid tile notation"):
             parse_hand_block("discards: 1x", MahjongParser())
 
     def test_combined_tile_count(self):
