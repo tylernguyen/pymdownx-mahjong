@@ -147,8 +147,8 @@
 
 /* NOTE Hands with called melds span full width and left-align, so the melds can
    right-justify and the draw can center between the hand and the melds. */
-.mahjong-hand:has(.mahjong-hand-melds),
-.md-typeset .mahjong-hand:has(.mahjong-hand-melds) {
+.mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita),
+.md-typeset .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita) {
     width: auto;
     margin: 1.8em;
 }
@@ -176,7 +176,7 @@
    Two auto left-margins (draw + melds) split the free space evenly, so the gap
    is equal on each side of the draw. Without melds the draw keeps its small
    margin above and stays next to the hand. */
-.mahjong-hand-row:has(.mahjong-hand-melds) .mahjong-hand-draw {
+.mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) .mahjong-hand-draw {
     margin-left: auto;
 }
 
@@ -184,6 +184,16 @@
 .mahjong-hand-melds {
     flex: 0 0 auto;
     margin-left: auto;
+}
+
+/* NOTE Kita (sanma's nukidora) - set aside right of the melds */
+.mahjong-hand-kita {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.mahjong-hand-melds + .mahjong-hand-kita {
+    margin-left: var(--mahjong-meld-gap);
 }
 
 /* NOTE Tiles container - flexbox layout */
@@ -1000,18 +1010,28 @@ symbol[id^="mj-marker-"] {
 }
 
 .mahjong-table .mahjong-hand-draw,
-.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) .mahjong-hand-draw {
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) .mahjong-hand-draw {
     margin-left: 0;
 }
 
 /* Melds sit at the player's right corner, with the closed tiles centered in the space left
    of them, which also keeps those tiles out of the previous player's meld corner. */
-.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) > .mahjong-hand-left {
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) > .mahjong-hand-left {
     margin-left: auto;
 }
 
-.mahjong-table .mahjong-hand-melds {
+.mahjong-table .mahjong-hand-melds,
+.mahjong-table .mahjong-hand-kita {
     margin-right: calc(var(--mahjong-tile-width) * 0.5);
+}
+
+/* Kita follow the melds into the player's right corner. */
+.mahjong-table .mahjong-hand-melds:has(+ .mahjong-hand-kita) {
+    margin-right: 0;
+}
+
+.mahjong-table .mahjong-hand-melds + .mahjong-hand-kita {
+    margin-left: 0;
 }
 
 /* The side players' tile edges point along their hand row, and keep their full depth as
@@ -2646,16 +2666,16 @@ a.mahjong-history-game {
        tiles get maximum room (combined with overflow-x above for anything still wider). */
     .mahjong-hand,
     .md-typeset .mahjong-hand,
-    .mahjong-hand:has(.mahjong-hand-melds),
-    .md-typeset .mahjong-hand:has(.mahjong-hand-melds) {
+    .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita),
+    .md-typeset .mahjong-hand:has(.mahjong-hand-melds, .mahjong-hand-kita) {
         width: auto;
         max-width: none;
         margin-left: -0.6rem;
         margin-right: -0.6rem;
     }
 
-    /* No-meld hands: keep the tiles centered within the now full-width block */
-    .mahjong-hand:not(:has(.mahjong-hand-melds)) .mahjong-hand-row {
+    /* No-meld (or kita) hands: keep the tiles centered within the now full-width block */
+    .mahjong-hand:not(:has(.mahjong-hand-melds, .mahjong-hand-kita)) .mahjong-hand-row {
         justify-content: center;
     }
 
@@ -2695,7 +2715,7 @@ a.mahjong-history-game {
     }
 
     /* Hold the closed tiles back from the previous player's melds, which fill the corner. */
-    .mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds) > .mahjong-hand-left {
+    .mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) > .mahjong-hand-left {
         padding-left: calc(var(--mahjong-tile-width) * 2.75);
     }
 
@@ -2712,7 +2732,7 @@ a.mahjong-history-game {
 
     /* Auto margins collapse when a hand fills its row, so keep a minimum between sections.
        :where() leaves the table's own section gap in charge there. */
-    .mahjong-hand-row:where(:has(.mahjong-hand-melds)) {
+    .mahjong-hand-row:where(:has(.mahjong-hand-melds, .mahjong-hand-kita)) {
         column-gap: var(--mahjong-meld-gap);
     }
 }

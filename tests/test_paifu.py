@@ -431,7 +431,7 @@ class TestBlockOptions:
             ("paifu: x\nopen: maybe", "Invalid open value"),
             ("paifu: x\ntsumogiri: maybe", "Invalid tsumogiri value"),
             ("paifu: x\nstarting_score: 30000", "Unknown paifu option 'starting_score'"),
-            ("paifu: x\nnames: A, B, C", "Invalid names value: expected 4 comma-separated names"),
+            ("paifu: x\nnames: A, B", r"Invalid names value: expected 4 \(or 3 for sanma\) comma-separated names"),
         ],
     )
     def test_invalid_options(self, content, message):

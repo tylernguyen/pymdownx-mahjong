@@ -9,7 +9,7 @@ from typing import Final
 from .mjlog import link_seat
 from .parser import ROUND_NUMBER_KANJI, SEAT_WIND_KANJI, ParseError, parse_int
 from .replay import PaifuRound
-from .tenhou import PLAYERS
+from .tenhou import PLAYERS, SANMA
 from .utils import SEAT_VALUES, parse_bool, read_options, unquote
 
 # Block options a paifu block accepts.
@@ -189,9 +189,10 @@ def parse_paifu_block(content: str) -> PaifuOptions:
     names = None
     if "names" in options:
         entries = _split_names(options["names"])
-        if entries is None or len(entries) != PLAYERS:
+        # Checked against the log's players once it's loaded (see check_names).
+        if entries is None or len(entries) not in (SANMA, PLAYERS):
             raise ParseError(
-                f"Invalid names value: expected {PLAYERS} comma-separated names in seat order "
+                f"Invalid names value: expected {PLAYERS} (or {SANMA} for sanma) comma-separated names in seat order "
                 f"(leave one blank to keep the log's), got {options['names']!r}"
             )
         names = tuple(name or None for name in entries)
@@ -252,11 +253,24 @@ def _default_pov(options: PaifuOptions) -> int | str:
     return next((seat for seat in map(link_seat, options.links) if seat is not None), 0)
 
 
+def check_names(names: tuple[str | None, ...] | None, players: int) -> None:
+    """Check the names option gives a name (or a blank) for each of the log's players.
+
+    Raises:
+        ParseError: If it gives another number of names
+    """
+    if names is not None and len(names) != players:
+        raise ParseError(f"Invalid names value: this log has {players} players, but {len(names)} names were given")
+
+
 def _resolve_pov(pov: int | str, names: tuple[str, ...], log_names: tuple[str, ...]) -> int:
     """A seat number, or the seat of a player's name: as shown, or as in the log."""
+    seats = f"a seat 0-{len(names) - 1}"
     if isinstance(pov, int):
+        if not 0 <= pov < len(names):
+            raise ParseError(f"Invalid pov value: expected {seats} or a player's name, got {pov}")
         return pov
     for candidates in (names, log_names):
         if pov in candidates:
             return candidates.index(pov)
-    raise ParseError(f"Invalid pov value: {pov!r} isn't a player (expected a seat 0-3 or one of: {', '.join(names)})")
+    raise ParseError(f"Invalid pov value: {pov!r} isn't a player (expected {seats} or one of: {', '.join(names)})")

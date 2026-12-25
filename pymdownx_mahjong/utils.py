@@ -10,27 +10,37 @@ from typing import Any, Final
 
 from .parser import (
     MAX_DORA_INDICATORS,
-    MAX_REMAINING,
     OPPONENT_SEATS,
+    PLAYERS,
     RIICHI_STICK_VALUE,
+    SANMA,
+    SANMA_STARTING_SCORE,
     SEAT_WINDS,
     Hand,
     MahjongParser,
     ParseError,
     Tile,
     face_down_tiles,
+    max_remaining,
+    opponent_seats,
     parse_int,
     raise_if_errors,
 )
 
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
-_PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name")
+_PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name", "kita")
 
 # The options whose value continues onto the lines indented deeper than their key.
 _DISCARD_KEYS: Final = ("discards", *(f"{seat}.discards" for seat in OPPONENT_SEATS))
 
 # Accepted seat values, lowercased: full names and their initials, e.g. "east" or "e".
 SEAT_VALUES: Final[dict[str, str]] = {key: wind for wind in SEAT_WINDS for key in (wind, wind[0])}
+
+# Accepted values of the players option, lowercased: four players, or three (sanma).
+PLAYERS_VALUES: Final[dict[str, int]] = {
+    **dict.fromkeys(("4", "yonma", "四麻"), PLAYERS),
+    **dict.fromkeys(("3", "sanma", "三麻"), SANMA),
+}
 
 # Accepted spellings of a boolean option, lowercased; config files may pass a real bool or None.
 _TRUE_VALUES: Final = ("true", "yes", "y", "on", "1")
@@ -183,6 +193,9 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
         )
 
     for seat, seat_options in player_options.items():
+        if seat not in opponent_seats(hand.players):
+            option_errors.append(f"{seat}: nobody sits across the table with 3 players")
+            continue
         try:
             opponent = _parse_opponent_hand(seat_options.get("hand", ""), parser)
         except ParseError as e:
@@ -191,6 +204,7 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
         option_errors.extend(f"{seat}: {error}" for error in apply_hand_options(opponent, parser, seat_options))
         hand.opponents[seat] = opponent
 
+    option_errors.extend(_check_player_count(hand))
     raise_if_errors(option_errors)
 
     # A discard pile, or the other players on a board, may be shown without a hand.
@@ -211,6 +225,18 @@ def parse_hand_block(content: str, parser: MahjongParser) -> tuple[Hand, dict[st
     parser.validate_table(hand)
 
     return hand, options, notation
+
+
+def _check_player_count(hand: Hand) -> list[str]:
+    """Errors for what the table's player count rules out: a north seat with 3 players, and kita
+    with 4."""
+    players = (hand, *hand.opponents.values())
+    if hand.players == SANMA:
+        if any(player.seat_wind == "north" for player in players):
+            return ["Invalid seat value: there's no north seat with 3 players"]
+    elif any(player.kita for player in players):
+        return ["Invalid kita value: kita are only set aside with 3 players (add 'players: 3')"]
+    return []
 
 
 def _seat_riichi_sticks(hand: Hand) -> None:
@@ -264,13 +290,14 @@ def _assign_seat_winds(hand: Hand) -> None:
         ParseError: If the given seat winds don't follow turn order
     """
     players = {"hand": hand, **hand.opponents}
-    positions = {name: position for position, name in enumerate(("hand", *OPPONENT_SEATS))}
+    positions = {name: position for position, name in enumerate(("hand", *opponent_seats(hand.players)))}
     given = {name: player.seat_wind for name, player in players.items() if player.seat_wind}
     if not given:
         return
+    winds = SEAT_WINDS[: hand.players]  # no north seat with 3 players (_check_player_count)
 
     # Each given wind implies the bottom player's; winds in turn order all imply the same one.
-    bottoms = {(SEAT_WINDS.index(wind) - positions[name]) % len(SEAT_WINDS) for name, wind in given.items()}
+    bottoms = {(winds.index(wind) - positions[name]) % len(winds) for name, wind in given.items()}
     if len(bottoms) > 1:
         listed = ", ".join(f"{name} {wind}" for name, wind in given.items())
         raise ParseError(f"Seat winds conflict: {listed}")
@@ -278,11 +305,11 @@ def _assign_seat_winds(hand: Hand) -> None:
     bottom = bottoms.pop()
     hand.seat_wind_inferred = "hand" not in given
     for name, player in players.items():
-        player.seat_wind = SEAT_WINDS[(bottom + positions[name]) % len(SEAT_WINDS)]
+        player.seat_wind = winds[(bottom + positions[name]) % len(winds)]
 
 
 def _check_score_total(hand: Hand) -> None:
-    """Check that a table showing all four scores adds up: points only move between players
+    """Check that a table showing every player's score adds up: points only move between players
     and the riichi pot, so scores and sticks must total what the table started with, plus
     whatever each player has borrowed from the bank.
 
@@ -294,7 +321,7 @@ def _check_score_total(hand: Hand) -> None:
     """
     players = (hand, *hand.opponents.values())
     scores = [player.score for player in players if player.score is not None]
-    if len(scores) != len(SEAT_WINDS):
+    if len(scores) != hand.players:
         return
 
     in_scores = sum(scores)
@@ -310,7 +337,7 @@ def _check_score_total(hand: Hand) -> None:
 
 
 def _has_full_table(hand: Hand) -> bool:
-    return all(seat in hand.opponents for seat in OPPONENT_SEATS)
+    return all(seat in hand.opponents for seat in opponent_seats(hand.players))
 
 
 def _count_remaining(hand: Hand) -> int:
@@ -318,7 +345,7 @@ def _count_remaining(hand: Hand) -> int:
 
     Every tile beyond the 13 each player was dealt came from the wall: it's now a 14th tile
     in hand, a discard, or the extra tile of a kan, whose replacement draw also shortens the
-    live wall. A called discard is only counted in its caller's meld.
+    live wall, as does each kita's (sanma). A called discard is only counted in its caller's meld.
 
     Raises:
         ParseError: If the calls don't match or too many tiles are on the table
@@ -339,12 +366,13 @@ def _count_remaining(hand: Hand) -> int:
         extra = max(_hand_size(player) - _HAND_SIZE, 1 if player.draw_tile else 0)
         kans = sum(len(meld.tiles) == 4 for meld in player.melds)
         discarded = sum(not tile.is_called for tile in player.discards)
-        drawn += extra + kans + discarded
+        drawn += extra + kans + player.kita + discarded
 
-    remaining = MAX_REMAINING - drawn
+    wall = max_remaining(hand.players)
+    remaining = wall - drawn
     if remaining < 0:
         raise ParseError(
-            f"Can't count tiles remaining: found {drawn} tiles drawn, but the wall only holds {MAX_REMAINING}; "
+            f"Can't count tiles remaining: found {drawn} tiles drawn, but the wall only holds {wall}; "
             f"set 'remaining: disabled' to skip the count"
         )
     return remaining
@@ -439,9 +467,9 @@ def _apply_round(hand: Hand, _parser: MahjongParser, value: str) -> None:
     wind_part, number_part = round_part[:-1].strip().lower(), round_part[-1:]
     wind = SEAT_VALUES.get(wind_part)
     honba = parse_int(honba_part) if has_honba else 0
-    if not (wind and number_part and number_part in "1234" and honba is not None):
+    if not (wind and number_part and number_part in "1234"[: hand.players] and honba is not None):
         raise ParseError(
-            f"Invalid round value: expected a wind and a number 1-4, optionally followed by '-' and the honba "
+            f"Invalid round value: expected a wind and a number 1-{hand.players}, optionally followed by '-' and the honba "
             f"(e.g. E1, south 2, S2-1), got {value!r}"
         )
     hand.round_wind = wind
@@ -455,15 +483,40 @@ def _apply_remaining(hand: Hand, _parser: MahjongParser, value: str) -> None:
     if value.lower() == "disabled":
         return
     remaining = parse_int(value)
-    if remaining is None or remaining > MAX_REMAINING:
-        raise ParseError(
-            f"Invalid remaining value: expected 'disabled' or an integer from 0 to {MAX_REMAINING}, got {value!r}"
-        )
+    wall = max_remaining(hand.players)
+    if remaining is None or remaining > wall:
+        raise ParseError(f"Invalid remaining value: expected 'disabled' or an integer from 0 to {wall}, got {value!r}")
     hand.remaining = remaining
 
 
-# How each option is applied to a hand, in the order their errors are reported.
+def parse_players(value: str) -> int:
+    """The players option (4, yonma, 四麻, 3, sanma or 三麻) as a player count.
+
+    Raises:
+        ParseError: If it's none of those
+    """
+    players = PLAYERS_VALUES.get(value.strip().lower())
+    if players is None:
+        raise ParseError(f"Invalid players value: expected 4 (or yonma, 四麻) or 3 (or sanma, 三麻), got {value!r}")
+    return players
+
+
+def _apply_players(hand: Hand, _parser: MahjongParser, value: str) -> None:
+    hand.players = players = parse_players(value)
+    if players == SANMA:
+        hand.starting_score = SANMA_STARTING_SCORE  # unless starting_score (applied after) says otherwise
+
+
+def _apply_kita(hand: Hand, _parser: MahjongParser, value: str) -> None:
+    hand.kita = _parse_count("kita", value)
+    if hand.kita > 4:
+        raise ParseError(f"Invalid kita value: expected at most 4, got {value!r}")
+
+
+# How each option is applied to a hand, in the order their errors are reported. The player count
+# comes first, as the round, remaining and starting score depend on it.
 _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] = {
+    "players": _apply_players,
     "dora": _apply_dora,
     "draw": _apply_draw,
     "discards": _apply_discards,
@@ -475,6 +528,7 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
     "starting_score": _apply_starting_score,
     "round": _apply_round,
     "remaining": _apply_remaining,
+    "kita": _apply_kita,
 }
 
 # Options a hand block takes (besides its notation): the title, then every option applied to the hand.
@@ -482,8 +536,8 @@ _OPTION_KEYS: Final[tuple[str, ...]] = ("title", *_OPTION_APPLIERS)
 
 
 def apply_hand_options(hand: Hand, parser: MahjongParser, options: dict[str, Any]) -> list[str]:
-    """Apply parsed options (dora, draw, discards, honba, riichi, seat, score, name, starting_score,
-    round, remaining) to a hand. Returns error messages."""
+    """Apply parsed options (players, dora, draw, discards, honba, riichi, seat, score, name,
+    starting_score, round, remaining, kita) to a hand. Returns error messages."""
     errors: list[str] = []
     if "honba" in options and "-" in options.get("round", ""):
         errors.append(f"Honba given twice: honba: {options['honba']} and round: {options['round']}")

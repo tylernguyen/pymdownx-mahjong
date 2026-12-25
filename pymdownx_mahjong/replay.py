@@ -12,17 +12,18 @@ from typing import Any, Final
 
 from .parser import (
     MAX_DORA_INDICATORS,
-    MAX_REMAINING,
     RIICHI_STICK_VALUE,
     ROUND_NUMBER_KANJI,
     SEAT_WIND_KANJI,
     SEAT_WINDS,
     ParseError,
     Tile,
+    max_remaining,
     parse_int,
 )
 from .tenhou import (
     KAN_PLACEHOLDER,
+    KITA_CODE,
     PLAYERS,
     TSUMOGIRI,
     Call,
@@ -70,6 +71,7 @@ class SeatView:
     melds: tuple[str, ...]
     discards: tuple[str, ...]
     score: int
+    kita: int = 0  # North tiles set aside as nukidora (sanma)
 
 
 @dataclass(frozen=True)
@@ -77,7 +79,8 @@ class PaifuStep:
     """The table after one action, with a line describing it, and the result at a round's end."""
 
     event: str
-    # deal, draw, discard, riichi (a discard declaring it), call (chi, pon, daiminkan), kan or result
+    # deal, draw, discard, riichi (a discard declaring it), call (chi, pon, daiminkan), kan, kita
+    # (sanma) or result
     kind: str
     seat: int | None  # who acted (None for the deal and result)
     seats: tuple[SeatView, ...]  # by seat, numbered from the game's first dealer
@@ -116,6 +119,7 @@ class PaifuRound:
     honba: int
     dealer: int
     steps: tuple[PaifuStep, ...]
+    players: int = PLAYERS
 
     @property
     def key(self) -> tuple[str, int, int]:
@@ -146,6 +150,7 @@ class _Seat:
     draw: int | None = None
     calls: list[Call] = field(default_factory=list)
     discards: list[str] = field(default_factory=list)
+    kita: int = 0
     rotate_next: bool = False  # their riichi tile was called, so the next discard lies sideways
     # The last view, and the state it shows (see view()).
     _view: SeatView | None = field(default=None, repr=False, compare=False)
@@ -169,7 +174,7 @@ class _Seat:
         """The seat as the table shows it. Most steps change one seat, so the others reuse their
         last view; it's kept against the seat's state rather than cleared on every change, so no
         change can be missed."""
-        state = (tuple(self.closed), self.draw, tuple(self.calls), tuple(self.discards), self.score)
+        state = (tuple(self.closed), self.draw, tuple(self.calls), tuple(self.discards), self.score, self.kita)
         if self._view is None or state != self._viewed:
             self._viewed = state
             self._view = SeatView(
@@ -178,6 +183,7 @@ class _Seat:
                 melds=tuple(call.notation for call in reversed(self.calls)),
                 discards=state[3],
                 score=self.score,
+                kita=self.kita,
             )
         return self._view
 
@@ -189,13 +195,14 @@ class _Replay:
         self.game = game
         self.round = rnd
         self.where = f"Paifu round {number}"
-        self.seats = [_Seat(closed=list(rnd.haipai[seat]), score=rnd.scores[seat]) for seat in range(PLAYERS)]
+        self.players = rnd.players
+        self.seats = [_Seat(closed=list(rnd.haipai[seat]), score=rnd.scores[seat]) for seat in range(self.players)]
         self.riichi = rnd.riichi_sticks
         self.revealed = 1  # dora indicators showing
         # Open kans' dora indicators still to show: a daiminkan's or kakan's shows after the kan
         # player's discard (an ankan's at once), so a rinshan win on one doesn't count it.
         self.pending_dora = 0
-        self.remaining = MAX_REMAINING
+        self.remaining = max_remaining(self.players)
         self.last: tuple[int, int] | None = None
         self.last_tile: int | None = None
         self.pending_riichi: int | None = None
@@ -206,8 +213,8 @@ class _Replay:
         self.ippatsu: set[int] = set()  # riichi players whose first go-around is unbroken
         self.rinshan = False  # the turn player's tile came from the dead wall
         self.kakan = False  # the latest tile was added to a pon (and may be robbed)
-        self.take_index = [0] * PLAYERS
-        self.discard_index = [0] * PLAYERS
+        self.take_index = [0] * self.players
+        self.discard_index = [0] * self.players
         self.steps: list[PaifuStep] = []
 
     def name(self, seat: int) -> str:
@@ -250,7 +257,7 @@ class _Replay:
         return all(
             self.take_index[seat] == len(self.round.takes[seat])
             and self.discard_index[seat] == len(self.round.discards[seat])
-            for seat in range(PLAYERS)
+            for seat in range(self.players)
         )
 
     def reveal_dora(self) -> None:
@@ -295,10 +302,14 @@ class _Replay:
             if action is None:
                 break
             self.discard_index[turn] += 1
-            if isinstance(action, str) and any(letter in action for letter in "ak"):
-                self.kan(turn, parse_call(action))
+            if isinstance(action, str) and any(letter in action for letter in "akf"):
+                declared = parse_call(action)
+                if declared.kind == "kita":
+                    self.kita(turn)
+                else:
+                    self.kan(turn, declared)
                 rinshan, draw = True, True
-                if self.exhausted():  # robbed (chankan)
+                if self.exhausted():  # robbed (chankan, or a ron on the kita)
                     break
                 continue
 
@@ -308,7 +319,7 @@ class _Replay:
 
             caller, call = self.find_call(turn)
             if caller is None or call is None:
-                turn, draw = (turn + 1) % PLAYERS, True
+                turn, draw = (turn + 1) % self.players, True
                 continue
             self.call(caller, call)
             turn = caller
@@ -366,8 +377,8 @@ class _Replay:
         """The player who calls the tile just discarded, if any: pon or kan before chi."""
         tile = self.last_tile
         calls = []
-        for offset in range(1, PLAYERS):
-            seat = (turn + offset) % PLAYERS
+        for offset in range(1, self.players):
+            seat = (turn + offset) % self.players
             take = self.next_take(seat)
             if isinstance(take, str):
                 call = parse_call(take)
@@ -390,7 +401,7 @@ class _Replay:
         seat = self.seats[caller]
         for code in call.own_tiles:
             seat.take(code, f"{self.where}: {self.name(caller)} calls {call.kind}")
-        seat.calls.append(call)
+        seat.calls.append(call.seated(caller, self.players))
         if call.kind == "daiminkan":
             self.pending_dora += 1
         # A daiminkan is a call, but a kan step like the closed and added kans.
@@ -420,10 +431,23 @@ class _Replay:
             if pon is None:
                 raise ParseError(f"{what}: there's no pon to add {tile_notation(call.tile)} to")
             seat.take(call.tile, what)
-            seat.calls[pon] = call
+            seat.calls[pon] = call.seated(turn, self.players)
             event = f"{self.name(turn)} adds {name} to their pon"
         self.last_tile = call.tile
         self.snapshot("kan", event, turn)
+
+    def kita(self, turn: int) -> None:
+        """Sanma's kita: North set aside as nukidora, replaced from the dead wall. Another player
+        may ron the North, as on tenhou."""
+        seat = self.seats[turn]
+        seat.merge_draw()
+        seat.take(KITA_CODE, f"{self.where}: {self.name(turn)} declares kita")
+        seat.kita += 1
+        self.kakan = False
+        # The North isn't a discard, so no discard is the latest one (a ron takes the North).
+        self.last = None
+        self.last_tile = KITA_CODE
+        self.snapshot("kita", f"{self.name(turn)} declares kita", turn)
 
     def result(self) -> tuple[str, PaifuResult]:
         """The event line and result for the round's end, applying its score changes."""
@@ -432,12 +456,12 @@ class _Replay:
         if name == _AGARI:
             pairs = list(zip(rnd.result[1::2], rnd.result[2::2], strict=False))
             wins = []
-            deltas = [0] * PLAYERS
+            deltas = [0] * self.players
             for pair_deltas, detail in pairs:
-                if not (isinstance(pair_deltas, list) and len(pair_deltas) == PLAYERS and isinstance(detail, list)):
+                if not (isinstance(pair_deltas, list) and len(pair_deltas) == self.players and isinstance(detail, list)):
                     raise ParseError(f"{self.where}: invalid win result {rnd.result!r}")
                 who, from_seat = detail[0], detail[1]
-                if not all(isinstance(seat, int) and 0 <= seat < PLAYERS for seat in (who, from_seat)):
+                if not all(isinstance(seat, int) and 0 <= seat < self.players for seat in (who, from_seat)):
                     raise ParseError(f"{self.where}: invalid winner in {detail!r}")
                 deltas = [total + delta for total, delta in zip(deltas, pair_deltas, strict=True)]
                 points = str(detail[3]) if len(detail) > 3 else ""
@@ -465,8 +489,8 @@ class _Replay:
         # down; three rons on it (an abortive triple ron) don't.
         if name not in _TRIPLE_RON:
             self.pay_riichi()
-        changes = (0,) * PLAYERS
-        if len(rnd.result) > 1 and isinstance(rnd.result[1], list) and len(rnd.result[1]) == PLAYERS:
+        changes = (0,) * self.players
+        if len(rnd.result) > 1 and isinstance(rnd.result[1], list) and len(rnd.result[1]) == self.players:
             changes = self.score_round([int(delta) for delta in rnd.result[1]], set())
         return _DRAW_NAMES.get(name, f"Draw ({name})"), PaifuResult(name=name, deltas=changes)
 
@@ -475,6 +499,9 @@ class _Replay:
         # Here, as the mahjong library is only needed for such logs.
         from .yaku import Win, count_yaku
 
+        if self.players != PLAYERS:
+            # The library knows nothing of sanma's kita or payments; tenhou's logs give the yaku.
+            return ()
         tsumo = who == from_seat
         value = _hand_value(points, tsumo)
         seat = self.seats[who]
@@ -583,6 +610,7 @@ def replay_game(game: TenhouGame) -> list[PaifuRound]:
                 honba=rnd.honba,
                 dealer=rnd.dealer,
                 steps=tuple(_Replay(game, rnd, number).run()),
+                players=rnd.players,
             )
         )
     return rounds
@@ -599,21 +627,22 @@ def _tile_name_of(code: int) -> str:
 
 def _starting_score(game: TenhouGame) -> int:
     """What each player started the game with. Points only change hands, so any round's scores
-    plus the riichi sticks on the table add up to four starting scores."""
+    plus the riichi sticks on the table add up to a starting score for each player."""
     first = game.rounds[0]
-    return (sum(first.scores) + first.riichi_sticks * RIICHI_STICK_VALUE) // PLAYERS
+    return (sum(first.scores) + first.riichi_sticks * RIICHI_STICK_VALUE) // game.players
 
 
-def _hand_value(points: str, tsumo: bool) -> tuple[int, str, re.Match[str]] | None:
+def _hand_value(points: str, tsumo: bool, players: int = PLAYERS) -> tuple[int, str, re.Match[str]] | None:
     """A win's total (before honba and riichi sticks) and payments, from the points the log
     writes, with the match for its fu, han and limit; None if they can't be read. A tsumo paid
-    in one amount is a dealer's, paid by each, whether or not the log marks it (with ∀)."""
+    in one amount is a dealer's, paid by each, whether or not the log marks it (with ∀). A sanma
+    tsumo is paid by the two others alone (tsumo-son)."""
     match = _POINTS.fullmatch(points)
     if not match:
         return None
     paid = int(match["paid"])
     if match["dealer"]:
-        return 2 * paid + int(match["dealer"]), f"{paid:,} / {int(match['dealer']):,}", match
+        return (players - 2) * paid + int(match["dealer"]), f"{paid:,} / {int(match['dealer']):,}", match
     if match["all"] or tsumo:
-        return 3 * paid, f"{paid:,} all", match
+        return (players - 1) * paid, f"{paid:,} all", match
     return paid, "", match

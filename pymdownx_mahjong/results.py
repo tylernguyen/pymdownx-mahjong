@@ -9,7 +9,7 @@ import re
 from typing import Final
 
 from .replay import _DRAW_NAMES, PaifuResult, PaifuRound, PaifuWin, _hand_value
-from .tenhou import PLAYERS, TenhouGame
+from .tenhou import TenhouGame
 
 _WIND_ROMAJI: Final = {"東": "Ton", "南": "Nan", "西": "Sha", "北": "Pei"}
 # Yaku in romaji, by the log's name; any other name is shown as the log writes it.
@@ -139,7 +139,7 @@ def _render_win(win: PaifuWin, names: tuple[str, ...], changes: str = "") -> str
         '<div class="mahjong-paifu-hand"><div class="mahjong-paifu-value">',
         f'<p class="mahjong-paifu-win"><strong>{html.escape(names[win.who])}</strong>{oya} {how}</p>',
     ]
-    value = _hand_value(win.points, win.who == win.from_seat)
+    value = _hand_value(win.points, win.who == win.from_seat, len(names))
     if value:
         total, payments, points = value
         limit = points["limit"].strip()
@@ -233,7 +233,7 @@ def _render_summary(game: TenhouGame, rounds: list[PaifuRound]) -> str:
     def y(score: int) -> float:
         return round(_GRAPH_TOP + (top - score) / (top - bottom) * height, 1)
 
-    ranking = sorted(range(PLAYERS), key=lambda seat: (-final[seat], seat))
+    ranking = sorted(range(game.players), key=lambda seat: (-final[seat], seat))
     parts = ['<div class="mahjong-paifu-summary">', '<ol class="mahjong-paifu-standings">']
     parts.extend(
         f'<li><svg class="mahjong-paifu-key mahjong-paifu-series-{seat}" viewBox="0 0 12 12" aria-hidden="true">'
@@ -267,10 +267,10 @@ def _render_summary(game: TenhouGame, rounds: list[PaifuRound]) -> str:
             )
     # A line for each player, then their markers above every line. mahjong.js shows the score of the
     # point nearest the pointer, or a tap (the line and axis tell whose and when).
-    for seat in range(PLAYERS):
+    for seat in range(game.players):
         path = " ".join(f"{x(index)},{y(scores[seat])}" for index, scores in enumerate(points))
         parts.append(f'<polyline class="mahjong-paifu-line mahjong-paifu-series-{seat}" points="{path}"/>')
-    for seat in range(PLAYERS):
+    for seat in range(game.players):
         parts.append(f'<g class="mahjong-paifu-series-{seat}">')
         for index, scores in enumerate(points):
             px, py = x(index), y(scores[seat])

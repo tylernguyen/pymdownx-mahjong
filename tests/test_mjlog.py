@@ -222,10 +222,6 @@ class TestConvert:
         with pytest.raises(ParseError, match="Invalid tenhou log: KeyError"):
             mjlog_to_json(MJLOG.replace('seed="0,0,0,0,0,23" ', "", 1))
 
-    def test_rejects_sanma(self):
-        with pytest.raises(ParseError, match="Three-player"):
-            mjlog_to_json(MJLOG.replace('<GO type="137"', '<GO type="153"'))
-
     def test_rejects_other_xml(self):
         with pytest.raises(ParseError, match="Invalid tenhou log XML"):
             mjlog_to_json("<mjloggm")

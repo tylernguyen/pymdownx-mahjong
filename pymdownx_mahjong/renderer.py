@@ -332,10 +332,10 @@ class MahjongRenderer:
     def _original_dealer_wind(hand: Hand) -> str | None:
         """The original dealer's seat wind this hand, for a round with a marker: the deal
         passes one seat each hand, so in hand N they sit N - 1 winds before east, e.g. north
-        in East 2."""
+        in East 2 (west with 3 players)."""
         if hand.round_wind not in _ROUND_MARKERS or hand.round_number is None:
             return None
-        return SEAT_WINDS[(1 - hand.round_number) % len(SEAT_WINDS)]
+        return SEAT_WINDS[(1 - hand.round_number) % hand.players]
 
     def _render_player(
         self,
@@ -353,7 +353,7 @@ class MahjongRenderer:
         tiles stand up for the other players. The score shows its delta from ``starting_score``
         on hover, with a card of its gap to each of the ``others`` (seat, player) with a score."""
         sticks = sticks if sticks is not None and (sticks.riichi or sticks.honba) else None
-        has_tiles = hand.closed_tiles or hand.melds or hand.draw_tile
+        has_tiles = hand.closed_tiles or hand.melds or hand.draw_tile or hand.kita
         # An inferred wind doesn't earn a player an area of their own.
         shown = (
             has_tiles or hand.discards or hand.score is not None or hand.name or sticks or marker or hand.riichi_stick
@@ -424,6 +424,10 @@ class MahjongRenderer:
         if hand.melds:
             melds = [self._render_meld(meld, sprite) for meld in hand.melds]
             parts.extend(_tile_group("mahjong-hand-melds", "", melds))
+        if hand.kita:
+            # Sanma's nukidora: each North set aside stands right of the melds.
+            kita = [self._render_tile(Tile(suit="z", number=4), sprite, note=" (kita)")] * hand.kita
+            parts.extend(_tile_group("mahjong-hand-kita", f' role="group" aria-label="Kita: {hand.kita}"', kita))
 
         parts.append("</div>")
         return parts

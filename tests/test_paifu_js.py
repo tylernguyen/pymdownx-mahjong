@@ -62,12 +62,14 @@ def _assert_same_boards(link, renderer, steps_per_round=None, tsumogiri=True):
         for r, rnd in enumerate(rounds)
         # Negative steps count from the round's end.
         for s in (step % len(rnd.steps) for step in (steps_per_round or range(len(rnd.steps))))
-        for pov in range(4)
+        for pov in range(game.players)
         for open_hands in (True, False)
     ]
     boards = _render_js(data, cases, tsumogiri)
     for (r, s, pov, open_hands), js in zip(cases, boards, strict=True):
-        board = build_board(rounds[r], rounds[r].steps[s], pov, game.names, open_hands, tsumogiri=tsumogiri)
+        board = build_board(
+            rounds[r], rounds[r].steps[s], pov, game.names, open_hands, data["start"], tsumogiri=tsumogiri
+        )
         assert js == "".join(renderer.render_board(board, TileSprite())), (r, s, pov, open_hands)
 
 
@@ -76,8 +78,11 @@ def test_example_matches(theme):
     _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme=theme), steps_per_round=(0, 1, 41, 62, 63, 64, 103, 104))
 
 
-def test_hidden_tsumogiri_matches():
-    _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme="auto"), steps_per_round=(41, 103), tsumogiri=False)
+def test_sanma_matches():
+    # Three seats, kita beside the melds, and calls written as from toimen turned to their side.
+    log = mjlog_to_json((Path(__file__).parent / "data" / "mjlog_sanma.xml").read_text(encoding="utf-8"))
+    link = "https://tenhou.net/6/#json=" + json.dumps(log, ensure_ascii=False)
+    _assert_same_boards(link, MahjongRenderer(theme="light"), steps_per_round=(0, 20, 40, -2, -1))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -94,6 +99,10 @@ def test_auto_theme_draws_only_the_pages_scheme(scheme):
         assert f'xlink:href="#mj-{scheme}-' in one
         assert f"mahjong-tile-{other}" not in one
         assert one == re.sub(rf'<span class="mahjong-tile-{other}">.*?</span>', "", both)
+
+
+def test_hidden_tsumogiri_matches():
+    _assert_same_boards(EXAMPLE_LINK, MahjongRenderer(theme="auto"), steps_per_round=(41, 103), tsumogiri=False)
 
 
 @pytest.mark.parametrize("closed_kan_style", ["outer", "inner"])

@@ -24,18 +24,19 @@ from .paifu_block import (
     _resolve_notes,
     _resolve_pov,
     _start_round,
+    check_names,
     is_paifu_block,
     parse_paifu_block,
 )
 from .parser import (
     DEFAULT_STARTING_SCORE,
-    OPPONENT_SEATS,
     SEAT_WINDS,
     Hand,
     MahjongParser,
     ParseError,
     Tile,
     face_down_tiles,
+    opponent_seats,
 )
 from .renderer import TILE_FLAGS, MahjongRenderer
 from .replay import (
@@ -51,7 +52,6 @@ from .replay import (
 )
 from .results import _render_result, _render_summary
 from .sprite import MARKER_THEME, TileSprite
-from .tenhou import PLAYERS
 from .tiles import TILE_DATABASE
 
 # Sticks and round markers a board may show: (asset name, theme).
@@ -66,7 +66,8 @@ _TILE_GROUP: Final = re.compile(r"(\d+)([mpsz])")
 def seat_hand(rnd: PaifuRound, step: PaifuStep, seat: int, name: str | None = None, hidden: bool = False) -> Hand:
     """One player at a step as a Hand; ``hidden`` turns their closed tiles and draw face-down."""
     view = step.seats[seat]
-    hand = Hand(seat_wind=SEAT_WINDS[(seat - rnd.dealer) % PLAYERS], score=view.score, name=name)
+    hand = Hand(seat_wind=SEAT_WINDS[(seat - rnd.dealer) % rnd.players], score=view.score, name=name)
+    hand.kita = view.kita
     if hidden:
         hand.closed_tiles = face_down_tiles(len(view.closed))
         hand.draw_tile = face_down_tiles(1)[0] if view.draw else None
@@ -94,7 +95,7 @@ def shown_seats(step: PaifuStep) -> tuple[int, ...]:
     if result.wins:
         return tuple(sorted({win.who for win in result.wins}))
     if result.name in _ALL_SHOW:
-        return tuple(range(PLAYERS))
+        return tuple(range(len(step.seats)))
     if result.name == "流局":
         # Tenpai: paid by the noten players, or in riichi (whose stick can cancel that payment out,
         # as the changes count it).
@@ -106,7 +107,7 @@ def shown_seats(step: PaifuStep) -> tuple[int, ...]:
     if result.name == "九種九牌":
         return tuple(seat for seat, view in enumerate(step.seats) if view.draw)
     if result.name in _TRIPLE_RON and step.last:
-        return tuple(seat for seat in range(PLAYERS) if seat != step.last[0])
+        return tuple(seat for seat in range(len(step.seats)) if seat != step.last[0])
     return ()
 
 
@@ -131,14 +132,17 @@ def build_board(
             names[seat] if names else None,
             hidden=not open_hands and seat != pov and seat not in shown,
         )
-        for seat in range(PLAYERS)
+        for seat in range(rnd.players)
     ]
     if not tsumogiri:
         for hand in hands:
             for tile in hand.discards:
                 tile.is_tsumogiri = False
     board = hands[pov]
-    board.opponents = {position: hands[(pov + i) % PLAYERS] for i, position in enumerate(OPPONENT_SEATS, 1)}
+    board.players = rnd.players
+    board.opponents = {
+        position: hands[(pov + i) % rnd.players] for i, position in enumerate(opponent_seats(rnd.players), 1)
+    }
     board.dora_indicators = [_tile(notation) for notation in step.dora]
     board.ura_indicators = [_tile(notation) for notation in step.ura]
     # Each riichi stick put down this round sits with its player; those left from earlier rounds,
@@ -183,6 +187,9 @@ def _serialize_step(step: PaifuStep, result_html: str) -> dict[str, Any]:
             "m": _meld_data(view.melds),
             "d": _discard_data(view.discards),
             "p": view.score,
+            # Sanma's kita, left out while there are none: a round's first step has none, and they
+            # only add up from there, so a step without it never follows one with it.
+            **({"n": view.kita} if view.kita else {}),
         }
         for view in step.seats
     ]
@@ -215,7 +222,7 @@ def _step_changes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     one before, and its seats likewise. mahjong.js puts them back together; most steps change one
     player, so this saves most of the page's data."""
     changes = []
-    before: dict[str, Any] = {"s": [{}] * PLAYERS}
+    before: dict[str, Any] = {"s": [{}] * len(steps[0]["s"])}
     for step in steps:
         change = {key: value for key, value in step.items() if key != "s" and before.get(key, _UNSET) != value}
         change["s"] = [
@@ -349,6 +356,7 @@ def render_paifu(
     try:
         game = load_game(options.links)
         log_names = game.names
+        check_names(options.names, game.players)
         if options.names:
             game = replace(game, names=tuple(name or log for name, log in zip(options.names, log_names, strict=True)))
         rounds = replay_game(game)
@@ -376,6 +384,7 @@ def render_paifu(
         "table": renderer.table_class,
         "start": starting_score,
         "names": list(game.names),
+        "pl": game.players,
         "pov": pov,
         "round": start,
         "open": options.open_hands,

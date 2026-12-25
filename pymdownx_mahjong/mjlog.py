@@ -8,6 +8,9 @@ log once.
 The mjlog numbers tiles 0-135 (four of each kind, 5m/5p/5s's first copy red), and records every
 draw (T U V W + tile, by seat), discard (D E F G + tile), call (N, its tiles packed in ``m``),
 riichi, new dora indicator and round result in order.
+
+A three-player (sanma) mjlog keeps four seats, the fourth empty, and sets North aside as kita (an
+N tag of its own); the JSON keeps that empty seat too, as tenhou's own does.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ import xml.etree.ElementTree as etree
 from pathlib import Path
 from typing import Any, Final
 
-from .parser import ParseError
+from .parser import SANMA, ParseError
 from .tenhou import CALL_LETTERS, KAN_PLACEHOLDER, PLAYERS, SOURCE_INDEXES, TSUMOGIRI
 from .utils import write_cache
 
@@ -187,7 +190,8 @@ def _ceil100(points: float) -> int:
 
 class _Meld:
     """A call, unpacked from an N tag's ``m``: its kind, tiles (0-135), called tile and source
-    (0 kamicha, 1 toimen, 2 shimocha; None for an ankan)."""
+    (0 kamicha, 1 toimen, 2 shimocha, counted around four seats even in sanma; None for an
+    ankan or kita)."""
 
     def __init__(self, m: int) -> None:
         # Who it came from, counted counterclockwise from the caller: 1 shimocha ... 3 kamicha.
@@ -211,7 +215,9 @@ class _Meld:
                 self.kind = "kakan"
                 self.added = 4 * base + unused
         elif m & 0x20:
-            raise ParseError("Three-player (sanma) logs aren't supported")
+            self.kind = "kita"
+            self.called = m >> 8
+            self.tiles = [self.called]
         else:
             self.called = m >> 8
             self.tiles = [4 * (self.called // 4) + i for i in range(4)]
@@ -223,6 +229,8 @@ def _call_string(meld: _Meld, red: bool, pon: str | None = None) -> str:
     takes, k (kakan) and a (ankan) in their discards. The letter and called tile sit where the
     source puts them: first for kamicha, second for toimen, last for shimocha."""
     code = lambda tile: str(_code(tile, red))  # noqa: E731
+    if meld.kind == "kita":
+        return CALL_LETTERS["kita"] + code(meld.called)
     if meld.kind == "ankan":
         tiles = sorted(meld.tiles, key=lambda tile: (_code(tile, red) > 50, tile))
         return "".join(code(tile) for tile in tiles[:3]) + "a" + code(tiles[3])
@@ -237,9 +245,10 @@ def _call_string(meld: _Meld, red: bool, pon: str | None = None) -> str:
     return "".join(own)
 
 
-def _points(attributes: dict[str, str], dealer: bool) -> tuple[str, list[str]]:
+def _points(attributes: dict[str, str], dealer: bool, players: int = PLAYERS) -> tuple[str, list[str]]:
     """A win's points as the JSON log writes them (e.g. 40符2飜2600点, 跳満6000点∀, 1000-2000点),
-    and its yaku (e.g. 立直(1飜), 国士無双(役満))."""
+    and its yaku (e.g. 立直(1飜), 国士無双(役満)). A sanma tsumo is paid by two players, with no
+    share for the missing fourth (tsumo-son), and its points are what they pay."""
     fu, points, limit = [*_ints(attributes.get("ten")), 0, 0, 0][:3]
     pairs = _ints(attributes.get("yaku"))
     yaku = [f"{_YAKU[i]}({han}飜)" for i, han in zip(pairs[::2], pairs[1::2], strict=False) if han and i < len(_YAKU)]
@@ -247,7 +256,9 @@ def _points(attributes: dict[str, str], dealer: bool) -> tuple[str, list[str]]:
     han = sum(pairs[1::2])
     tsumo = attributes.get("who") == attributes.get("fromWho")
     if limit:
-        base = points / (6 if dealer else 4)
+        # A tsumo's base: a dealer is paid 2 base by each other player, a non-dealer 2 base by
+        # the dealer and 1 by each other non-dealer.
+        base = points / (2 * (players - 1) if dealer else players)
         name = _LIMITS[min(limit, len(_LIMITS) - 1)]
     else:
         base = fu * 2 ** (han + 2)
@@ -264,9 +275,10 @@ def _points(attributes: dict[str, str], dealer: bool) -> tuple[str, list[str]]:
 class _Round:
     """One round's JSON entry, built up event by event."""
 
-    def __init__(self, attributes: dict[str, str], red: bool) -> None:
+    def __init__(self, attributes: dict[str, str], red: bool, players: int = PLAYERS) -> None:
         seed = _ints(attributes["seed"])
         self.red = red
+        self.players = players
         self.kyoku, self.honba, self.sticks = seed[0], seed[1], seed[2]
         self.dealer = int(attributes.get("oya", seed[0] % PLAYERS))
         self.scores = [score * 100 for score in _ints(attributes["ten"])]
@@ -294,6 +306,9 @@ class _Round:
 
     def call(self, seat: int, m: int) -> None:
         meld = _Meld(m)
+        if meld.kind == "kita":
+            self.discards[seat].append(_call_string(meld, self.red))
+            return
         if meld.kind == "kakan":
             pon = self.pons.get((seat, meld.called // 4))
             if pon is None:
@@ -314,7 +329,7 @@ class _Round:
     def win(self, attributes: dict[str, str]) -> None:
         who, from_who = int(attributes["who"]), int(attributes["fromWho"])
         pao = int(attributes.get("paoWho", who))
-        points, yaku = _points(attributes, dealer=who == self.dealer)
+        points, yaku = _points(attributes, dealer=who == self.dealer, players=self.players)
         sc = _ints(attributes.get("sc"))
         if not self.result:
             self.result = ["和了"]
@@ -332,8 +347,8 @@ class _Round:
         if kind == "nm":
             self.result = [_DRAWS[kind], deltas]
             return
-        tenpai = sum(f"hai{seat}" in attributes for seat in range(PLAYERS))
-        name = "全員聴牌" if tenpai == PLAYERS else "全員不聴" if tenpai == 0 else "流局"
+        tenpai = sum(f"hai{seat}" in attributes for seat in range(self.players))
+        name = "全員聴牌" if tenpai == self.players else "全員不聴" if tenpai == 0 else "流局"
         self.result = [name, deltas]
 
     def entry(self) -> list[Any]:
@@ -346,10 +361,11 @@ class _Round:
 
 
 def _title(go_type: int, log_id: str) -> list[str]:
-    """The game's room and rules in tenhou's shorthand (e.g. 天鳳 四上南喰赤), and its date."""
+    """The game's room and rules in tenhou's shorthand (e.g. 天鳳 四上南喰赤, 天鳳 三鳳南喰赤),
+    and its date."""
     room = {_TOKUJOU | _JOUKYUU: "鳳", _TOKUJOU: "特", _JOUKYUU: "上"}.get(go_type & (_TOKUJOU | _JOUKYUU), "般")
     rules = (
-        "四"
+        ("三" if go_type & _SANMA else "四")
         + room
         + ("南" if go_type & _HANCHAN else "東")
         + ("" if go_type & _NO_KUITAN else "喰")
@@ -379,6 +395,7 @@ def _convert(xml: str, log_id: str) -> dict[str, Any]:
     except etree.ParseError as e:
         raise ParseError(f"Invalid tenhou log XML: {e}") from e
     go_type = 0
+    players = PLAYERS
     red = True
     names: list[str] = []
     rounds: list[_Round] = []
@@ -387,13 +404,12 @@ def _convert(xml: str, log_id: str) -> dict[str, Any]:
         tag, attributes = element.tag, element.attrib
         if tag == "GO":
             go_type = int(attributes.get("type", "0"))
-            if go_type & _SANMA:
-                raise ParseError("Three-player (sanma) logs aren't supported")
+            players = SANMA if go_type & _SANMA else PLAYERS
             red = not go_type & _NO_RED
         elif tag == "UN" and not names and "n0" in attributes:
             names = [urllib.parse.unquote(attributes.get(f"n{seat}", "")) for seat in range(PLAYERS)]
         elif tag == "INIT":
-            current = _Round(attributes, red)
+            current = _Round(attributes, red, players)
             rounds.append(current)
         elif current is None:
             continue
@@ -413,8 +429,8 @@ def _convert(xml: str, log_id: str) -> dict[str, Any]:
             current.draw_game(dict(attributes))
     if not rounds:
         raise ParseError("Invalid tenhou log: it has no rounds")
-    if len(names) != PLAYERS or not all(names):
-        raise ParseError("Three-player (sanma) logs aren't supported" if names else "Invalid tenhou log: no players")
+    if not names or not all(names[:players]):
+        raise ParseError("Invalid tenhou log: no players")
     return {
         "title": _title(go_type, log_id),
         "name": names,

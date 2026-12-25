@@ -22,7 +22,7 @@ from typing import Final
 from .ladder import FLOORS, RANKS, Rank, Step, climb, ladder_games, total
 from .nodocchi import LOBBY_NAMES, Game, fetch_history, history_until
 from .parser import ParseError, parse_int
-from .utils import parse_bool, read_options, unquote
+from .utils import parse_bool, parse_players, read_options, unquote
 
 # The key that makes a mahjong block a player history card.
 USER_KEY: Final = "tenhou-user"
@@ -116,8 +116,6 @@ _LENGTHS: Final[dict[str, bool]] = {
 # A recent value that's a span of time rather than a count of games, e.g. 30 days, 2weeks, 1 month.
 _SPAN: Final = re.compile(r"(\d+)\s*(day|week|month)s?", re.IGNORECASE)
 
-# Accepted players values, lowercased.
-_PLAYERS: Final[dict[str, int]] = {"4": 4, "yonma": 4, "四麻": 4, "3": 3, "sanma": 3, "三麻": 3}
 # The length value that counts both 東南 and 東風 games.
 _ALL_LENGTHS: Final = ("all", "any")
 
@@ -200,33 +198,12 @@ def parse_history_block(content: str) -> HistoryOptions:
                 f" got {options['length']!r}"
             )
 
-    players = 4
-    if "players" in options:
-        number = _PLAYERS.get(options["players"].strip().lower())
-        if number is None:
-            raise ParseError(
-                f"Invalid players value: expected 4 (or yonma, 四麻) or 3 (or sanma, 三麻), got {options['players']!r}"
-            )
-        players = number
+    players = parse_players(options["players"]) if "players" in options else 4
 
-    since = None
-    if "date-start" in options:
-        try:
-            since = date.fromisoformat(options["date-start"])
-        except ValueError:
-            raise ParseError(
-                f"Invalid date-start value: expected a date such as 2026-11-01, got {options['date-start']!r}"
-            ) from None
-    until = None
-    if "date-end" in options:
-        try:
-            until = date.fromisoformat(options["date-end"])
-        except ValueError:
-            raise ParseError(
-                f"Invalid date-end value: expected a date such as 2026-12-17, got {options['date-end']!r}"
-            ) from None
-        if since and since > until:
-            raise ParseError(f"date-start ({since}) is after date-end ({until})")
+    since = _parse_date("date-start", options["date-start"]) if "date-start" in options else None
+    until = _parse_date("date-end", options["date-end"]) if "date-end" in options else None
+    if since and until and since > until:
+        raise ParseError(f"date-start ({since}) is after date-end ({until})")
     # Each chart shows when its key is given, with how many of the latest games (recent's default
     # without a count; rank-history's, all of them), or a span of days, weeks or months.
     recent, recent_span = None, None
@@ -267,6 +244,18 @@ def parse_history_block(content: str) -> HistoryOptions:
         rank_span,
         options.get("title"),
     )
+
+
+def _parse_date(key: str, value: str) -> date:
+    """A date option's value, naming the option in any error.
+
+    Raises:
+        ParseError: If the value isn't an ISO date
+    """
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ParseError(f"Invalid {key} value: expected a date such as 2026-11-01, got {value!r}") from None
 
 
 def _games_or_span(value: str) -> tuple[int | None, tuple[int, str] | None]:

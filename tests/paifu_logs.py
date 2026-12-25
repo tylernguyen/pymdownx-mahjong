@@ -28,7 +28,7 @@ def paifu_data(html):
     """The JSON a rendered viewer embeds for mahjong.js, with every step in full."""
     data = paifu_json(html)
     for rnd in data["rounds"]:
-        steps, before = [], {"s": [{}] * 4}
+        steps, before = [], {"s": [{}] * len(rnd["s"][0]["s"])}
         for change in rnd["s"]:
             seats = [{**seat, **diff} for seat, diff in zip(before["s"], change["s"], strict=True)]
             step = {**before, **change, "s": seats}

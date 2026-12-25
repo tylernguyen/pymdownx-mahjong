@@ -11,6 +11,8 @@
     var SEAT_WINDS = ["east", "south", "west", "north"];
     var OPPONENT_SEATS = ["shimo", "toimen", "kami"];
     var POSITIONS = ["self", "shimo", "toimen", "kami"];
+    // A three-player (sanma) table: nobody sits across.
+    var SANMA_POSITIONS = ["self", "shimo", "kami"];
     var MAX_DORA_INDICATORS = 5;
     var DISCARD_ROW_SIZE = 6;
     var STICKS = [
@@ -263,6 +265,16 @@
             });
             parts.push("</div>", "</div>");
         }
+        if (hand.kita) {
+            // Sanma's nukidora: each North set aside stands right of the melds.
+            var kita = this.tile(parseToken("4z"), " (kita)");
+            parts.push(
+                '<div class="mahjong-hand-kita" role="group" aria-label="Kita: ' + hand.kita + '">',
+                '<div class="mahjong-tiles">'
+            );
+            for (var k = 0; k < hand.kita; k++) parts.push(kita);
+            parts.push("</div>", "</div>");
+        }
         parts.push("</div>");
         return parts;
     };
@@ -378,7 +390,9 @@
             if (marker) parts.push(roundMarker(marker));
             parts.push("</div>");
         }
-        if (hand.closed.length || hand.melds.length || hand.draw) parts = parts.concat(this.handRow(hand, standing));
+        if (hand.closed.length || hand.melds.length || hand.draw || hand.kita) {
+            parts = parts.concat(this.handRow(hand, standing));
+        }
         return parts;
     };
 
@@ -453,7 +467,7 @@
         }
         var markerWind =
             ROUND_MARKERS[board.roundWind] && board.roundNumber !== null
-                ? SEAT_WINDS[(((1 - board.roundNumber) % 4) + 4) % 4]
+                ? SEAT_WINDS[(((1 - board.roundNumber) % board.players) + board.players) % board.players]
                 : null;
         var parts = [];
         if (onTable) parts.push('<div class="' + this.tableClass + '">');
@@ -488,6 +502,7 @@
     /* The table at a step, seen from seat pov (paifu.build_board): unless tsumogiri is false, its
        tsumogiri discards are marked. */
     function boardFromStep(data, roundIndex, stepIndex, pov, openHands, tsumogiri) {
+        var players = playerCount(data);
         var round = data.rounds[roundIndex];
         var step = round.s[stepIndex];
         // At a round's end, the players who show their hands there (paifu.shown_seats) show them.
@@ -497,11 +512,12 @@
             var closed = view.h.map(hidden ? backTile : parseToken);
             var draw = view.w ? (hidden ? backTile() : parseToken(view.w)) : null;
             return {
-                seatWind: SEAT_WINDS[(((seat - round.d) % 4) + 4) % 4],
+                seatWind: SEAT_WINDS[(((seat - round.d) % players) + players) % players],
                 score: view.p,
                 name: data.names ? data.names[seat] : null,
                 closed: closed,
                 draw: draw,
+                kita: view.n || 0,
                 melds: view.m.map(function (meld) {
                     return { type: meld.t, source: meld.f, tiles: meld.s.map(parseToken) };
                 }),
@@ -513,9 +529,10 @@
             };
         });
         var board = hands[pov];
+        board.players = players;
         board.opponents = {};
-        OPPONENT_SEATS.forEach(function (position, i) {
-            board.opponents[position] = hands[(pov + i + 1) % 4];
+        positionsOf(data).slice(1).forEach(function (position, i) {
+            board.opponents[position] = hands[(pov + i + 1) % players];
         });
         board.dora = step.o.map(parseToken);
         board.ura = (step.u || []).map(parseToken);
@@ -534,6 +551,16 @@
         return board;
     }
 
+    /* The players at the table: 4, or 3 for sanma. */
+    function playerCount(data) {
+        return data.pl || 4;
+    }
+
+    /* The board's positions in turn order from the bottom player. */
+    function positionsOf(data) {
+        return playerCount(data) === 3 ? SANMA_POSITIONS : POSITIONS;
+    }
+
     /* Whether the draw buttons stop at a step: each of seat ``pov``'s draws, and each round's
        deal and result. */
     function isDrawStop(step, pov) {
@@ -543,8 +570,10 @@
     /* Rebuild each round's steps in place: the page gives the first in full, then each with only
        the keys that changed since the one before, and its seats likewise. */
     function expandSteps(data) {
+        var players = playerCount(data);
         data.rounds.forEach(function (round) {
-            var before = { s: [{}, {}, {}, {}] };
+            var before = { s: [] };
+            for (var seat = 0; seat < players; seat++) before.s.push({});
             round.s = round.s.map(function (change) {
                 var step = Object.assign({}, before, change);
                 step.s = before.s.map(function (seat, index) {
@@ -611,8 +640,9 @@
         var count = steps.length;
         var names = [];
         var lanes = [];
-        for (var offset = 0; offset < 4; offset++) {
-            var seat = (pov + offset) % 4;
+        var players = playerCount(data);
+        for (var offset = 0; offset < players; offset++) {
+            var seat = (pov + offset) % players;
             var povClass = offset === 0 ? " is-pov" : "";
             var band = "";
             var marks = [];
@@ -623,7 +653,7 @@
                     else if (step.di && step.di.indexOf(seat) >= 0) kind = "deal-in";
                     else if (!step.wn || !step.wn.length) kind = "ryuukyoku";
                 } else if (step.a === seat) {
-                    kind = { draw: "turn", call: "call", kan: "kan", riichi: "riichi" }[step.t] || null;
+                    kind = { draw: "turn", call: "call", kan: "kan", kita: "kan", riichi: "riichi" }[step.t] || null;
                 }
                 if (kind === "riichi") {
                     band = '<span class="mahjong-paifu-band" style="--at:' + timelineAt(i, count) + '"></span>';
@@ -845,7 +875,7 @@
     };
 
     Viewer.prototype.setPov = function (seat) {
-        if (seat === this.pov || !(seat >= 0 && seat < 4)) return;
+        if (seat === this.pov || !(seat >= 0 && seat < playerCount(this.data))) return;
         this.pov = seat;
         this.render();
     };
@@ -987,9 +1017,10 @@
             var seat = event.target.closest(".mahjong-table .mahjong-seat");
             var player = seat && seat.closest(".mahjong-player");
             if (!player) return;
-            for (var offset = 0; offset < POSITIONS.length; offset++) {
-                if (player.classList.contains("mahjong-player-" + POSITIONS[offset])) {
-                    return self.setPov((self.pov + offset) % 4);
+            var positions = positionsOf(self.data);
+            for (var offset = 0; offset < positions.length; offset++) {
+                if (player.classList.contains("mahjong-player-" + positions[offset])) {
+                    return self.setPov((self.pov + offset) % positions.length);
                 }
             }
         });
@@ -1075,7 +1106,7 @@
                 self.changeSpeed(-1, false);
             },
         };
-        // 1-4: the seats, in the log's order.
+        // 1-4: the seats, in the log's order (1-3 with 3 players).
         [1, 2, 3, 4].forEach(function (number) {
             keys[number] = function () {
                 self.setPov(number - 1);
@@ -1208,7 +1239,8 @@
     /* Mark the latest discard, which the next step may call or win on. */
     Viewer.prototype.highlightLast = function (step) {
         if (!step.l) return;
-        var position = POSITIONS[(step.l[0] - this.pov + 4) % 4];
+        var positions = positionsOf(this.data);
+        var position = positions[(step.l[0] - this.pov + positions.length) % positions.length];
         var tiles = this.figure.querySelectorAll(".mahjong-player-" + position + " .mahjong-discards .mahjong-tile");
         if (tiles[step.l[1]]) tiles[step.l[1]].classList.add("mahjong-tile-last");
     };

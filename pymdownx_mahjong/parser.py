@@ -41,16 +41,35 @@ ROUND_NUMBER_KANJI: Final[dict[int, str]] = {1: "一", 2: "二", 3: "三", 4: "�
 # The other players on a board, in turn order from the bottom player: right, across, left.
 OPPONENT_SEATS: Final = ("shimo", "toimen", "kami")
 
+# Players at a table: four, or three (sanma), where nobody sits across.
+PLAYERS: Final = 4
+SANMA: Final = 3
+
+
+def opponent_seats(players: int = PLAYERS) -> tuple[str, ...]:
+    """The other players on a board, in turn order from the bottom player."""
+    return OPPONENT_SEATS if players == PLAYERS else ("shimo", "kami")
+
+
 # One dora indicator plus up to four kan dora.
 MAX_DORA_INDICATORS: Final = 5
 
 # What a score's delta is measured from, unless a block's starting_score says otherwise.
 DEFAULT_STARTING_SCORE: Final = 25000
+SANMA_STARTING_SCORE: Final = 35000
 
 RIICHI_STICK_VALUE: Final = 1000
 
 # The most tiles that can be left in the wall (136 - 14 dead wall - 52 dealt).
 MAX_REMAINING: Final = 70
+# Sanma's: 2m-8m are taken out (108 - 14 dead wall - 39 dealt).
+SANMA_MAX_REMAINING: Final = 55
+
+
+def max_remaining(players: int = PLAYERS) -> int:
+    """The most tiles that can be left in the wall."""
+    return MAX_REMAINING if players == PLAYERS else SANMA_MAX_REMAINING
+
 
 # Where a called meld's rotated tile sits, by source; from the right (>) it's the last tile.
 _ROTATED_INDEX: Final = {MeldSource.LEFT: 0, MeldSource.ACROSS: 1}
@@ -122,6 +141,8 @@ class Hand:
     opponents: dict[str, Hand] = field(default_factory=dict)  # keyed by OPPONENT_SEATS
     name: str | None = None  # the player's name, shown beside their seat wind
     riichi_stick: bool = False  # a riichi stick this player put down, shown in their status row
+    kita: int = 0  # North tiles set aside as nukidora (sanma), shown right of the melds
+    players: int = PLAYERS  # at the table (3 for sanma); table-wide, held on the bottom player
 
     @property
     def all_tiles(self) -> list[Tile]:
@@ -419,9 +440,26 @@ class MahjongParser:
         for player in (hand, *hand.opponents.values()):
             tiles.extend(player.all_tiles)
             tiles.extend(tile for tile in player.discards if not tile.is_called)
+            tiles.extend(Tile(suit="z", number=4) for _ in range(player.kita))
         errors: list[str] = []
         self._validate_tile_list(tiles, errors)
+        if hand.players != PLAYERS:
+            self._validate_sanma(hand, tiles, errors)
         raise_if_errors(errors)
+
+    @staticmethod
+    def _validate_sanma(hand: Hand, tiles: list[Tile], errors: list[str]) -> None:
+        """Record an error for anything a three-player table can't hold: 2m-8m (taken out of
+        the wall), a chi, or a call from across the table."""
+        removed = sorted({t.notation for t in tiles if not t.is_back and t.suit == "m" and 2 <= _rank(t) <= 8})
+        if removed:
+            errors.append(f"Invalid sanma tiles: {', '.join(removed)} (2m-8m aren't used with 3 players)")
+        for player in (hand, *hand.opponents.values()):
+            for meld in player.melds:
+                if meld.meld_type == MeldType.CHI:
+                    errors.append("Invalid sanma meld: there's no chi with 3 players")
+                elif meld.source == MeldSource.ACROSS:
+                    errors.append("Invalid sanma meld: nobody sits across (^) with 3 players")
 
     # The original name for validate_table, kept for existing callers.
     validate = validate_table

@@ -61,15 +61,12 @@ class TestLinks:
         with pytest.raises(ParseError, match="non-empty 'log' list"):
             parse_paifu_link('{"name": ["A", "B", "C", "D"]}')
 
-    def test_three_player_log_is_rejected(self):
-        with pytest.raises(ParseError, match="Three-player"):
-            parse_paifu_link(json.dumps(make_log([KAN_ROUND], names=("A", "B", "C", ""))))
-
     @pytest.mark.parametrize(
         ("change", "message"),
         [
             ({"title": [1]}, "'title' must be a list of strings"),
-            ({"name": ["A", "B", "C"]}, "'name' must list 4 player names"),
+            ({"name": ["A", "B"]}, "'name' must list 4 player names"),
+            ({"name": ["A", "B", "C"]}, "a three-player log's fourth seat must be empty"),
         ],
     )
     def test_invalid_game(self, change, message):
@@ -84,7 +81,7 @@ class TestLinks:
             (1, [25000, 25000, 25000], "expected 4 scores"),
             (1, [25000, 25000, 25000, "x"], "scores: expected a list of integers"),
             (5, [11, {}], "takes: expected a list of tile codes and call strings"),
-            (7, [], "Three-player"),
+            (7, [], "every haipai must have 13 tiles"),
         ],
     )
     def test_invalid_round(self, index, value, message):
@@ -185,7 +182,20 @@ class TestCalls:
 
     @pytest.mark.parametrize(
         "text",
-        ["161451", "c1614", "c161415x", "1c61451", "16c1451", "p474746", "474747p", "c414243", "c161418", "r16", "f44"],
+        [
+            "161451",
+            "c1614",
+            "c161415x",
+            "1c61451",
+            "16c1451",
+            "p474746",
+            "474747p",
+            "c414243",
+            "c161418",
+            "r16",
+            "f43",
+            "4f4",
+        ],
     )
     def test_invalid_calls(self, text):
         with pytest.raises(ParseError, match="Invalid tenhou call"):
