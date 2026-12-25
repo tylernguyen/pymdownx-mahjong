@@ -18,6 +18,7 @@
 - feat: error box lists each problem with the line and value at fault
 - feat: text on a `table_color` table turns black or white to stay readable
 - feat!: `honba` option removed; write the honba in `round` (e.g. `S2-1`)
+- test: sanma kakan points to the correct player
 
 ### Fixed
 

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from pymdownx_mahjong.parser import MahjongParser, MeldSource, MeldType, ParseError
-from pymdownx_mahjong.tenhou import parse_call, parse_paifu_link, tile_notation
+from pymdownx_mahjong.tenhou import Call, parse_call, parse_paifu_link, tile_notation
 from tests.paifu_logs import DRAW_ROUND, EXAMPLE_LINK, EXAMPLE_NAMES, KAN_ROUND, link_for, make_log
 
 
@@ -200,3 +200,18 @@ class TestCalls:
     def test_invalid_calls(self, text):
         with pytest.raises(ParseError, match="Invalid tenhou call"):
             parse_call(text)
+
+
+@pytest.mark.parametrize(
+    ("caller", "notation"),
+    [(0, "(555+6z<)"), (1, "(555+6z<)"), (2, "(555+6z>)")],
+)
+def test_sanma_kakan_from_toimen_moves_to_its_real_side(caller: int, notation: str) -> None:
+    """At a sanma table a kakan written as from toimen sits on kamicha's or shimocha's side."""
+    kakan = Call(kind="kakan", tiles=(45, 46, 45, 45), tile=45, source=1)
+    assert kakan.seated(caller, 3).notation == notation
+
+
+def test_sanma_call_already_on_its_side_is_unchanged() -> None:
+    pon = Call(kind="pon", tiles=(45, 45, 45), tile=45, source=0)
+    assert pon.seated(1, 3) is pon
