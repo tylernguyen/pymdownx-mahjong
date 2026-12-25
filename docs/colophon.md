@@ -22,7 +22,7 @@ PyMdown Mahjong is designed and tested, primarily, for Zensical.
 
 - :simple-refinedgithub:{ .refinedgithub } [GitHub :lucide-arrow-up-right:](https://github.com/)
 
-GitHub hosts the source code. GitHub Actions builds/publishes the PyPI package, as wel as the documentation.
+GitHub hosts the source code. GitHub Actions builds/publishes the PyPI package, as well as the documentation.
 
 - :simple-forgejo:{ .forgejo } [Forgejo :lucide-arrow-up-right:](https://forgejo.org/)
   [:lucide-container:](https://codeberg.org/forgejo/-/packages/container/forgejo/versions){ .extra title=Container}
@@ -36,18 +36,19 @@ Cloudflare Pages hosts the documentation.
 
 ## Acknowledgements
 
-- The rank history chart is a clone of [killerducky/mahjong_stats :lucide-arrow-up-right:](https://github.com/killerducky/mahjong_stats).
-- Tile assets are from [FluffyStuff/riichi-mahjong-tiles :lucide-arrow-up-right:](https://github.com/FluffyStuff/riichi-mahjong-tiles) (public domain).
-- Tenbous are from [codeberg.org/amenoasa/mahjong_assets :lucide-arrow-up-right:](https://codeberg.org/amenoasa/mahjong_assets) (CC BY 4.0).
-- East/South wind markers are redrawn as SVG from PNGs whose original source I do not remember.
-- Paifu viewer's icons are from :simple-lucide:{ .lucidelogo } [Lucide :lucide-arrow-up-right:](https://lucide.dev/license).
+- Button iconography is from :simple-lucide:{ .lucidelogo } [Lucide :lucide-arrow-up-right:](https://lucide.dev/license) (ISC).
+- Rank history chart is a clone of [killerducky/mahjong_stats :lucide-arrow-up-right:](https://github.com/killerducky/mahjong_stats).
+- Default tile assets are from [FluffyStuff/riichi-mahjong-tiles :lucide-arrow-up-right:](https://github.com/FluffyStuff/riichi-mahjong-tiles) (public domain).
+- Vintage tile assets are traced from internet-available pictures.
+- Tenbou assets are from [codeberg.org/amenoasa/mahjong_assets :lucide-arrow-up-right:](https://codeberg.org/amenoasa/mahjong_assets) (CC BY 4.0).
+- East/South wind markers are redrawn as SVG from PNGs (unknown source).
 
-Assets have been recolored, tweaked, minified, or otherwise modified.
-
+> [!warning] Modifications
+> Assets have been recolored, tweaked, minified, and/or otherwise modified.
 
 ## Notice
 
 > [!announce] License and Attribution
-> I've tried to include every appropriate licenses and due attribution.
+> I've tried to include every appropriate license and due attribution.
 >
-> [Contact :lucide-arrow-down-left:](https://tylernguyen.wiki/contact) me if I've missed anything
+> [Contact :lucide-arrow-down-left:](https://tylernguyen.wiki/contact) me if I've missed anything.

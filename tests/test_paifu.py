@@ -1,6 +1,7 @@
 """Tests for the paifu viewer: replaying tenhou logs, block options and the viewer's HTML."""
 
 import re
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,7 @@ from tests.paifu_logs import (
     paifu_json,
 )
 
-DOCS = (Path(__file__).parent.parent / "docs" / "index.md").read_text()
+DOCS = (Path(__file__).parent.parent / "docs" / "figures.md").read_text()  # its full-table example
 
 
 @pytest.fixture(scope="module")
@@ -154,8 +155,10 @@ class TestExampleReplay:
         # The docs' full-table example is this round, one draw before the dealer's tsumo,
         # with the other players' closed hands face-down and their names in romaji.
         _, rnd = example
-        block = DOCS.split("````markdown\n```mahjong\ntitle: M-League")[1].split("```\n````")[0]
-        docs_hand, _, _ = parse_hand_block("title: M-League" + block, MahjongParser())
+        # The example's Markdown tab, its lines indented under the tab.
+        block = DOCS.split("    ````markdown\n    ```mahjong\n    title: M-League")[1].split("    ```\n    ````")[0]
+        block = textwrap.dedent("    title: M-League" + block)
+        docs_hand, _, _ = parse_hand_block(block, MahjongParser())
         board = build_board(rnd, rnd.steps[-2], pov=1, names=EXAMPLE_ROMAJI, open_hands=False)
         renderer = MahjongRenderer(theme="auto")
 

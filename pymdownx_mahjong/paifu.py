@@ -487,7 +487,7 @@ def _timeline_legend(has_notes: bool) -> str:
 
 
 # The controls' icons, from Lucide (https://lucide.dev): ISC licensed, with chevron-left and
-# chevron-right from Feather (MIT). See assets/README.md. Each is the SVG's inner markup, drawn on
+# chevron-right from Feather (MIT). See docs/colophon.md. Each is the SVG's inner markup, drawn on
 # a 24x24 grid with 2px round strokes (mahjong.css sets the stroke).
 _HAND: Final = (
     '<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2 2 2 0 '
