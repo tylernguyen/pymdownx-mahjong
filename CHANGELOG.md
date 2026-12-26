@@ -15,6 +15,7 @@
 
 - perf: one drawing per tile for both themes, recoloured by CSS (smaller pages)
 - perf: paifu viewer redraws only the players that changed, sends less game data, and styles tables faster
+- docs: `watch` in the install examples, so serve rebuilds as the extension changes
 - docs: split README into Syntax, Figures, Paifu Viewer and Charts pages
 - feat: `round` and `seat` accept kanji (e.g. `南二-1`, `東`)
 - feat: error box lists each problem with the line and value at fault

@@ -51,6 +51,8 @@ pip install pymdownx-mahjong
     [project]
     extra_css = ["stylesheets/mahjong.css"]
     extra_javascript = ["javascripts/mahjong.js"]
+
+    watch = ["pymdownx_mahjong"]
     ```
 
 === ":simple-yaml:{ .yaml } `mkdocs.yml`"
@@ -76,6 +78,9 @@ pip install pymdownx-mahjong
 
     extra_javascript:
       - javascripts/mahjong.js
+   
+    watch:
+      - pymdownx_mahjong
     ```
 
 ## Configuration

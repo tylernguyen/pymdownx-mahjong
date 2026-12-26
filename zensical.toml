@@ -8,6 +8,8 @@ repo_url = "https://github.com/tylernguyen/pymdownx-mahjong"
 repo_name = "tylernguyen/pymdownx-mahjong"
 edit_uri = "edit/main/docs/"
 
+watch = ["pymdownx_mahjong"]
+
 nav = [
     {"README" = "index.md" },
     "syntax.md",
