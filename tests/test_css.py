@@ -18,9 +18,11 @@ def test_same_tile_highlight_covers_each_tile(suit, number):
 
 @pytest.mark.parametrize("suit", ["m", "p", "s"])
 def test_same_tile_highlight_treats_a_red_five_as_a_five(suit):
-    fives = f':is([data-tile="5{suit}"], [data-tile="0{suit}"])'
+    hovered = f'.mahjong-table:has(:is([data-tile="5{suit}"], [data-tile="0{suit}"]):hover)'
 
-    assert f".mahjong-table:has({fives}:hover) {fives}" in CSS
+    # Hovering either five outlines both, each its own selector (so the browser only tries it on that tile).
+    assert f'{hovered} [data-tile="5{suit}"],' in CSS
+    assert f'{hovered} [data-tile="0{suit}"],' in CSS
 
 
 @pytest.mark.parametrize("seat", ["shimo", "toimen", "kami"])
@@ -82,7 +84,9 @@ def test_score_delta_swaps_in_on_hover():
         ".mahjong-paifu-lane {",
         ".mahjong-paifu-band {",
         ".mahjong-paifu-playhead {",
-        ".mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {",
+        ".mahjong-paifu-share-toggle.is-done .mahjong-paifu-icon-message-square-share {",
+        ".mahjong-paifu-share-menu {",
+        ".mahjong-paifu-share-item:focus-visible {",
         ".mahjong-dora-stack.is-revealing > .mahjong-tile:first-child {",
         "@keyframes mahjong-ura-reveal {",
         ".mahjong-paifu-legend,\n.md-typeset .mahjong-paifu-legend {",

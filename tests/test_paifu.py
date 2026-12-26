@@ -545,8 +545,8 @@ class TestRender:
         assert '<input type="range" class="mahjong-paifu-slider" min="0" max="104" value="0"' in html
         actions = re.findall(r'data-paifu="([a-z-]+)"', html)
         assert actions == [
-            *("link", "first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed", "tsumogiri", "hands"),
-            "legend",
+            *("tsumogiri", "hands", "first", "prev-draw", "prev", "play", "next", "next-draw", "last", "speed"),
+            *("share", "png", "svg", "notation", "link", "legend"),
         ]
         # Play in the middle: the round and backward steps before it, the rest after.
         nav = re.search(r'<div class="mahjong-paifu-nav">(.*?)<div class="mahjong-paifu-timeline">', html).group(1)
@@ -557,12 +557,17 @@ class TestRender:
             nav,
         ).groups()
         assert start.startswith('<select class="mahjong-paifu-round"')
-        assert re.findall(r'data-paifu="([a-z-]+)"', start) == ["link", "first", "prev-draw", "prev"]
-        end_actions = ["next", "next-draw", "last", "speed", "tsumogiri", "hands"]
+        start_actions = ["tsumogiri", "hands", "first", "prev-draw", "prev"]
+        assert re.findall(r'data-paifu="([a-z-]+)"', start) == start_actions
+        end_actions = ["next", "next-draw", "last", "speed", "share", "png", "svg", "notation", "link"]
         assert re.findall(r'data-paifu="([a-z-]+)"', end) == end_actions
         assert (
             'data-paifu="speed" aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>'
-            '<div class="mahjong-paifu-toggles"><span class="mahjong-paifu-counter">1 / 105</span>'
+            '<div class="mahjong-paifu-share"><span class="mahjong-paifu-counter">1 / 105</span>'
+            '<button type="button" class="mahjong-paifu-button mahjong-paifu-share-toggle" data-paifu="share" '
+        ) in html
+        assert (
+            '</select><div class="mahjong-paifu-toggles">'
             '<button type="button" class="mahjong-paifu-button mahjong-paifu-tsumogiri" data-paifu="tsumogiri" '
             'aria-pressed="true" aria-label="Show tsumogiri" title="Show tsumogiri">'
             '<svg class="mahjong-paifu-icon mahjong-paifu-icon-lightbulb"'
@@ -574,8 +579,10 @@ class TestRender:
         ) in html
         # Each button's Lucide icon, in order; the toggles hold both of theirs.
         assert re.findall(r'class="mahjong-paifu-icon mahjong-paifu-icon-([a-z-]+)"', html) == [
-            "link",
-            "check",
+            "lightbulb",
+            "lightbulb-off",
+            "hand",
+            "hand-off",
             "skip-back",
             "rewind",
             "chevron-left",
@@ -584,12 +591,22 @@ class TestRender:
             "chevron-right",
             "fast-forward",
             "skip-forward",
-            "lightbulb",
-            "lightbulb-off",
-            "hand",
-            "hand-off",
+            "message-square-share",
+            "check",
+            "image",
+            "vector-square",
+            "copy",
+            "bookmark",
         ]
-        assert 'data-paifu="link" aria-label="Copy a link to this step"' in html
+        # The share button opens a menu of what to share.
+        assert ('data-paifu="share" aria-haspopup="menu" aria-expanded="false" aria-label="Share this step"') in html
+        assert re.findall(r'role="menuitem" tabindex="-1" data-paifu="([a-z]+)">.*?<span>([^<]+)</span>', html) == [
+            ("png", "Export PNG"),
+            ("svg", "Export SVG"),
+            ("notation", "Copy hand"),
+            ("link", "Copy URL at current step"),
+        ]
+        assert '<div class="mahjong-paifu-share-menu" role="menu" aria-label="Share this step" hidden>' in html
         assert "\ufe0e" not in html
         # The slider sits under the lanes mahjong.js fills in, with the legend below.
         assert (
@@ -663,9 +680,25 @@ class TestRender:
         assert set(steps[0]) >= {"e", "t", "s", "k", "o", "r", "a", "l"}
         assert all(set(seat) == {"h", "w", "m", "d", "p"} for seat in steps[0]["s"])
         # Seat 1 draws: their draw changes, and the line, kind and wall; the riichi sticks, dora
-        # and the other players don't.
-        assert set(steps[1]) == {"e", "t", "s", "r", "a"}
+        # and the other players don't. Its words are the usual ones, which mahjong.js writes back.
+        assert set(steps[1]) == {"t", "s", "r", "a"}
         assert steps[1]["s"] == [{}, {"w": "1z"}, {}, {}]
+
+    def test_steps_leave_out_usual_words(self):
+        game = parse_paifu_link(link_for(make_log([KAN_ROUND, DRAW_ROUND, RIICHI_ROUND])))
+        rounds = replay_game(game)
+        data = paifu_json(
+            render_paifu(f"paifu: {link_for(make_log([KAN_ROUND, DRAW_ROUND, RIICHI_ROUND]))}", MahjongRenderer())
+        )
+        kept = [
+            (rnd.steps[i].kind, change["e"])
+            for rnd, stored in zip(rounds, data["rounds"], strict=True)
+            for i, change in enumerate(stored["s"])
+            if "e" in change and rnd.steps[i].kind in ("draw", "discard")
+        ]
+        # Only the unusual ones stay: a draw from the dead wall, after a kan.
+        assert kept == [(kind, event) for kind, event in kept if event.endswith(" from the dead wall")]
+        assert any(event.endswith(" from the dead wall") for _, event in kept)
 
     def test_result_panel(self):
         html = render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite())

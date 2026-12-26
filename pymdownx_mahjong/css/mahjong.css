@@ -1016,7 +1016,8 @@ symbol[id^="mj-marker-"] {
     pointer-events: none;
 }
 
-.mahjong-player :is([role="img"], [title]) {
+.mahjong-player [role="img"],
+.mahjong-player [title] {
     pointer-events: auto;
 }
 
@@ -1379,35 +1380,85 @@ symbol[id^="mj-marker-"] {
    number the tiles (and melds) from the end of their row so earlier ones sit higher.
    This also covers tiles that form their own stacking context (sideways, tsumogiri and
    called tiles), which a negative z-index on the edge can't reach. Rows past 24 tiles
-   share the lowest level. */
+   share the lowest level. Each rule names its children's classes (tile, meld, stack): a rule
+   ending in a bare :nth-last-child() is tried on every element of the page, these only on
+   tiles, melds and stacks. */
 .mahjong-player-shimo .mahjong-tile::before {
     z-index: -1;
 }
 
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(1) { z-index: 1; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(2) { z-index: 2; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(3) { z-index: 3; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(4) { z-index: 4; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(5) { z-index: 5; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(6) { z-index: 6; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(7) { z-index: 7; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(8) { z-index: 8; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(9) { z-index: 9; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(10) { z-index: 10; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(11) { z-index: 11; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(12) { z-index: 12; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(13) { z-index: 13; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(14) { z-index: 14; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(15) { z-index: 15; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(16) { z-index: 16; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(17) { z-index: 17; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(18) { z-index: 18; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(19) { z-index: 19; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(20) { z-index: 20; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(21) { z-index: 21; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(22) { z-index: 22; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(23) { z-index: 23; }
-.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > :nth-last-child(24) { z-index: 24; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(1),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(1),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(1) { z-index: 1; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(2),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(2),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(2) { z-index: 2; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(3),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(3),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(3) { z-index: 3; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(4),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(4),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(4) { z-index: 4; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(5),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(5),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(5) { z-index: 5; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(6),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(6),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(6) { z-index: 6; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(7),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(7),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(7) { z-index: 7; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(8),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(8),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(8) { z-index: 8; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(9),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(9),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(9) { z-index: 9; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(10),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(10),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(10) { z-index: 10; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(11),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(11),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(11) { z-index: 11; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(12),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(12),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(12) { z-index: 12; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(13),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(13),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(13) { z-index: 13; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(14),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(14),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(14) { z-index: 14; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(15),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(15),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(15) { z-index: 15; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(16),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(16),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(16) { z-index: 16; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(17),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(17),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(17) { z-index: 17; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(18),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(18),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(18) { z-index: 18; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(19),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(19),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(19) { z-index: 19; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(20),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(20),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(20) { z-index: 20; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(21),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(21),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(21) { z-index: 21; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(22),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(22),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(22) { z-index: 22; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(23),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(23),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(23) { z-index: 23; }
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile:nth-last-child(24),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-meld:nth-last-child(24),
+.mahjong-player-shimo :is(.mahjong-discard-row, .mahjong-tiles, .mahjong-meld, .mahjong-tile-stack) > .mahjong-tile-stack:nth-last-child(24) { z-index: 24; }
 
 /* NOTE Same-tile highlight - hovering a tile on a table outlines every visible copy, with a
    red 5 counting as a 5. The outline sits inside the tile's face, where its edge and its
@@ -1416,7 +1467,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2m"]:hover) [data-tile="2m"],
 .mahjong-table:has([data-tile="3m"]:hover) [data-tile="3m"],
 .mahjong-table:has([data-tile="4m"]:hover) [data-tile="4m"],
-.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) :is([data-tile="5m"], [data-tile="0m"]),
+.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) [data-tile="5m"],
+.mahjong-table:has(:is([data-tile="5m"], [data-tile="0m"]):hover) [data-tile="0m"],
 .mahjong-table:has([data-tile="6m"]:hover) [data-tile="6m"],
 .mahjong-table:has([data-tile="7m"]:hover) [data-tile="7m"],
 .mahjong-table:has([data-tile="8m"]:hover) [data-tile="8m"],
@@ -1425,7 +1477,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2p"]:hover) [data-tile="2p"],
 .mahjong-table:has([data-tile="3p"]:hover) [data-tile="3p"],
 .mahjong-table:has([data-tile="4p"]:hover) [data-tile="4p"],
-.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) :is([data-tile="5p"], [data-tile="0p"]),
+.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) [data-tile="5p"],
+.mahjong-table:has(:is([data-tile="5p"], [data-tile="0p"]):hover) [data-tile="0p"],
 .mahjong-table:has([data-tile="6p"]:hover) [data-tile="6p"],
 .mahjong-table:has([data-tile="7p"]:hover) [data-tile="7p"],
 .mahjong-table:has([data-tile="8p"]:hover) [data-tile="8p"],
@@ -1434,7 +1487,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-table:has([data-tile="2s"]:hover) [data-tile="2s"],
 .mahjong-table:has([data-tile="3s"]:hover) [data-tile="3s"],
 .mahjong-table:has([data-tile="4s"]:hover) [data-tile="4s"],
-.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) :is([data-tile="5s"], [data-tile="0s"]),
+.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) [data-tile="5s"],
+.mahjong-table:has(:is([data-tile="5s"], [data-tile="0s"]):hover) [data-tile="0s"],
 .mahjong-table:has([data-tile="6s"]:hover) [data-tile="6s"],
 .mahjong-table:has([data-tile="7s"]:hover) [data-tile="7s"],
 .mahjong-table:has([data-tile="8s"]:hover) [data-tile="8s"],
@@ -1540,9 +1594,9 @@ symbol[id^="mj-marker-"] {
 }
 
 /* Play in the middle column, centered on the figure, with equal columns either side: the round
-   at the left edge and the backward steps against Play; the forward steps and speed after it,
-   and the toggles, under the step counter, at the right edge. Bottom-aligned, so the buttons
-   line up with the toggles under the counter. */
+   and the toggles at the left edge and the backward steps against Play; the forward steps and
+   speed after it, and the share button, under the step counter, at the right edge.
+   Bottom-aligned, so the buttons line up with the share button under the counter. */
 .mahjong-paifu-nav {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -1560,22 +1614,63 @@ symbol[id^="mj-marker-"] {
     justify-content: flex-end;
 }
 
-/* The round and copy link at the left edge. */
-.mahjong-paifu-link {
+/* The round and the toggles at the left edge. */
+.mahjong-paifu-toggles {
+    display: flex;
+    gap: 0.3em;
     margin-right: auto;
 }
 
-/* The toggles at the right edge, the step counter small and right-aligned above them. */
-.mahjong-paifu-toggles {
+/* The share menu's button at the right edge, the step counter small and right-aligned above it. */
+.mahjong-paifu-share {
+    position: relative;
     display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.2em 0.3em;
+    gap: 0.2em;
+    justify-items: end;
     margin-left: auto;
 }
 
+/* The share menu drops down from its button, over the timeline, lined up with its right edge. */
+.mahjong-paifu-share-menu {
+    position: absolute;
+    top: calc(100% + 0.3em);
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: max-content;
+    padding: 0.25em;
+    color: var(--md-default-fg-color, CanvasText);
+    background: var(--md-default-bg-color, Canvas);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.mahjong-paifu-share-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.4em 0.6em;
+    font: inherit;
+    line-height: 1.2;
+    color: inherit;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+}
+
+.mahjong-paifu-share-item:hover,
+.mahjong-paifu-share-item:focus-visible {
+    background: var(--mahjong-seat-bg);
+    outline: none;
+}
+
 /* Too narrow for equal columns (they need about 36em, in the controls' font size): the step
-   buttons get a row to themselves, Play still in the middle, and below them the round and copy
-   link at the left, the toggles (under the counter) at the right, and the speed between. */
+   buttons get a row to themselves, Play still in the middle, and below them the round and the
+   toggles at the left, the share menu (under the counter) at the right, and the speed between. */
 @container mahjong-paifu (max-width: 38em) {
     .mahjong-paifu-nav {
         display: flex;
@@ -1598,7 +1693,7 @@ symbol[id^="mj-marker-"] {
     .mahjong-paifu-round,
     .mahjong-paifu-speed,
     .mahjong-paifu-toggles,
-    .mahjong-paifu-link {
+    .mahjong-paifu-share {
         order: 1;
     }
 }
@@ -1673,8 +1768,8 @@ symbol[id^="mj-marker-"] {
 .mahjong-paifu-tsumogiri[aria-pressed="false"] .mahjong-paifu-icon-lightbulb,
 .mahjong-paifu-hands[aria-pressed="true"] .mahjong-paifu-icon-hand-off,
 .mahjong-paifu-hands[aria-pressed="false"] .mahjong-paifu-icon-hand,
-.mahjong-paifu-link:not(.is-copied) .mahjong-paifu-icon-check,
-.mahjong-paifu-link.is-copied .mahjong-paifu-icon-link {
+.mahjong-paifu-share-toggle:not(.is-done) .mahjong-paifu-icon-check,
+.mahjong-paifu-share-toggle.is-done .mahjong-paifu-icon-message-square-share {
     display: none;
 }
 
@@ -1976,11 +2071,9 @@ button.mahjong-paifu-name:hover:not(.is-pov) {
 }
 
 .mahjong-paifu-counter {
-    grid-column: 1 / -1;
     font-size: 0.75em;
     line-height: 1;
     white-space: nowrap;
-    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 

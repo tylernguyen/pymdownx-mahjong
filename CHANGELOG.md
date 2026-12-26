@@ -8,11 +8,13 @@
 - feat: vintage tiles
 - feat: turtle and tiger 1p
 - feat: extension settings per block
+- feat: paifu share menu
 - docs: customization.md
 
 ### Changed
 
 - perf: one drawing per tile for both themes, recoloured by CSS (smaller pages)
+- perf: paifu viewer redraws only the players that changed, sends less game data, and styles tables faster
 - docs: split README into Syntax, Figures, Paifu Viewer and Charts pages
 - feat: `round` and `seat` accept kanji (e.g. `南二-1`, `東`)
 - feat: error box lists each problem with the line and value at fault

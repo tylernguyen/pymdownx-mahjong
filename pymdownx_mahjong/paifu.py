@@ -217,10 +217,23 @@ def _serialize_step(step: PaifuStep, result_html: str) -> dict[str, Any]:
     return data
 
 
-def _step_changes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def default_event(step: dict[str, Any], names: list[str], tiles: dict[str, str]) -> str | None:
+    """A draw's or plain discard's words, as replay.py puts them, from the step's data (a step with
+    every key, as mahjong.js rebuilds it); None for other steps. mahjong.js words them the same."""
+    if step["t"] == "draw" and step["a"] is not None and step["s"][step["a"]]["w"]:
+        return f"{names[step['a']]} draws {tiles[step['s'][step['a']]['w']]}"
+    if step["t"] == "discard" and step["l"]:
+        seat, index = step["l"]
+        token = step["s"][seat]["d"][index]
+        return f"{names[seat]} discards {tiles[token[-2:]]}" + (" (tsumogiri)" if "t" in token[:-2] else "")
+    return None
+
+
+def _step_changes(steps: list[dict[str, Any]], names: list[str], tiles: dict[str, str]) -> list[dict[str, Any]]:
     """A round's steps as the first in full, then each with only the keys that changed since the
     one before, and its seats likewise. mahjong.js puts them back together; most steps change one
-    player, so this saves most of the page's data."""
+    player, so this saves most of the page's data. A draw's or discard's words are left out where
+    they're the usual ones (see default_event), which mahjong.js writes back."""
     changes = []
     before: dict[str, Any] = {"s": [{}] * len(steps[0]["s"])}
     for step in steps:
@@ -229,6 +242,10 @@ def _step_changes(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
             {key: value for key, value in seat.items() if seat_before.get(key, _UNSET) != value}
             for seat, seat_before in zip(step["s"], before["s"], strict=True)
         ]
+        if step["t"] in ("draw", "discard"):
+            change.pop("e", None)
+            if step["e"] != default_event(step, names, tiles):
+                change["e"] = step["e"]
         changes.append(change)
         before = step
     return changes
@@ -379,6 +396,7 @@ def render_paifu(
     _register_symbols(renderer, rounds, sprite)
 
     summary = _render_summary(game, rounds)
+    tile_names = {info.asset_name: info.display_name for info in TILE_DATABASE.values()}
     data = {
         "theme": renderer.theme,
         "kan": renderer.closed_kan_style,
@@ -392,7 +410,7 @@ def render_paifu(
         "round": start,
         "open": options.open_hands,
         "tg": options.tsumogiri,
-        "tiles": {info.asset_name: info.display_name for info in TILE_DATABASE.values()},
+        "tiles": tile_names,
         "rounds": [
             {
                 "w": rnd.wind,
@@ -408,7 +426,9 @@ def render_paifu(
                             else "",
                         )
                         for step in rnd.steps
-                    ]
+                    ],
+                    list(game.names),
+                    tile_names,
                 ),
                 # The author's notes' plain text (for the timeline's tooltips) by step index; their
                 # HTML is in the page, where the site can rewrite their links.
@@ -529,12 +549,38 @@ _LUCIDE: Final = {
         '2 0 1 1 4 0v6a8 8 0 0 1-.28 2.11"/><path d="M19.66 19.66a8 8 0 0 1-5.66 2.34h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6'
         '-3.6a2 2 0 0 1 2.83-2.82L7 15M2 2l20 20"/>'
     ),
-    "link": (
-        '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 '
-        '0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>'
+    "bookmark": (
+        '<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 '
+        '5 20V5a2 2 0 0 1 2-2z"/>'
     ),
     "check": '<path d="M20 6 9 17l-5-5"/>',
+    "message-square-share": (
+        '<path d="M12 3H4a2 2 0 0 0-2 2v16.286a.71.71 0 0 0 1.212.502l2.202-2.202A2 2 0 0 1 6.828 19H20a2 2 0 0 0 '
+        '2-2v-4M16 3h6v6M16 9l6-6"/>'
+    ),
+    "image": (
+        '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086'
+        '-3.086a2 2 0 0 0-2.828 0L6 21"/>'
+    ),
+    "vector-square": (
+        '<path d="M17.055 4.533a24 24 0 0 0-10.11 0M19.467 17.055a24 24 0 0 0 0-10.11M4.533 6.945a24 24 0 0 0 0 '
+        '10.11M6.945 19.467a24 24 0 0 0 10.11 0"/><circle cx="19" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>'
+        '<circle cx="5" cy="19" r="2"/><circle cx="5" cy="5" r="2"/>'
+    ),
+    "copy": (
+        '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 '
+        '0 2 .9 2 2"/>'
+    ),
 }
+
+# The share menu's items: (action, label, icon). mahjong.js does each, and shows a check on the
+# menu's button once it's done.
+_SHARE_ITEMS: Final[tuple[tuple[str, str, str], ...]] = (
+    ("png", "Export PNG", "image"),
+    ("svg", "Export SVG", "vector-square"),
+    ("notation", "Copy hand", "copy"),
+    ("link", "Copy URL at current step", "bookmark"),
+)
 
 
 def _icon(name: str) -> str:
@@ -571,15 +617,20 @@ def _render_controls(
     return [
         '<div class="mahjong-paifu-controls" hidden>',
         '<div class="mahjong-paifu-nav">',
-        # Play in the middle, centered on the figure. Before it: the round and copy link (at the left
-        # edge) and the backward steps; after it: the forward steps, speed, and the tsumogiri and hands
-        # toggles under the step counter (at the right).
+        # Play in the middle, centered on the figure. Before it: the round and the tsumogiri and hands
+        # toggles (at the left edge) and the backward steps; after it: the forward steps, speed, and
+        # the share menu under the step counter (at the right).
         '<div class="mahjong-paifu-side mahjong-paifu-side-start">',
         f'<select class="mahjong-paifu-round" aria-label="Round" lang="ja">{round_options}</select>',
-        # Copies a link to the step shown; mahjong.js shows the check once it's copied.
-        '<button type="button" class="mahjong-paifu-button mahjong-paifu-link" data-paifu="link" '
-        'aria-label="Copy a link to this step" title="Copy a link to this step">'
-        f"{_icon('link')}{_icon('check')}</button>",
+        '<div class="mahjong-paifu-toggles">',
+        # Marks tsumogiri discards (dimmed), or not.
+        '<button type="button" class="mahjong-paifu-button mahjong-paifu-tsumogiri" data-paifu="tsumogiri" '
+        f'aria-pressed="{str(options.tsumogiri).lower()}" aria-label="Show tsumogiri" title="Show tsumogiri">'
+        f"{_icon('lightbulb')}{_icon('lightbulb-off')}</button>",
+        '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
+        f'aria-pressed="{pressed}" aria-label="Show hands" title="Show hands">'
+        f"{_icon('hand')}{_icon('hand-off')}</button>",
+        "</div>",
         button_html["first"],
         button_html["prev-draw"],
         button_html["prev"],
@@ -594,16 +645,20 @@ def _render_controls(
         # Each click steps to the next speed; mahjong.js holds the list.
         '<button type="button" class="mahjong-paifu-button mahjong-paifu-speed" data-paifu="speed" '
         'aria-label="Speed 1\u00d7" title="Playback speed">1\u00d7</button>',
-        # The toggles, with the step counter small above them.
-        '<div class="mahjong-paifu-toggles">',
+        # The share menu's button, with the step counter small above it. The menu shares the step
+        # shown; mahjong.js shows the check once an item's done.
+        '<div class="mahjong-paifu-share">',
         f'<span class="mahjong-paifu-counter">1 / {steps}</span>',
-        # Marks tsumogiri discards (dimmed), or not.
-        '<button type="button" class="mahjong-paifu-button mahjong-paifu-tsumogiri" data-paifu="tsumogiri" '
-        f'aria-pressed="{str(options.tsumogiri).lower()}" aria-label="Show tsumogiri" title="Show tsumogiri">'
-        f"{_icon('lightbulb')}{_icon('lightbulb-off')}</button>",
-        '<button type="button" class="mahjong-paifu-button mahjong-paifu-hands" data-paifu="hands" '
-        f'aria-pressed="{pressed}" aria-label="Show hands" title="Show hands">'
-        f"{_icon('hand')}{_icon('hand-off')}</button>",
+        '<button type="button" class="mahjong-paifu-button mahjong-paifu-share-toggle" data-paifu="share" '
+        'aria-haspopup="menu" aria-expanded="false" aria-label="Share this step" title="Share this step">'
+        f"{_icon('message-square-share')}{_icon('check')}</button>",
+        '<div class="mahjong-paifu-share-menu" role="menu" aria-label="Share this step" hidden>',
+        *(
+            f'<button type="button" class="mahjong-paifu-share-item" role="menuitem" tabindex="-1" '
+            f'data-paifu="{action}">{_icon(icon)}<span>{label}</span></button>'
+            for action, label, icon in _SHARE_ITEMS
+        ),
+        "</div>",
         "</div>",
         "</div>",
         "</div>",

@@ -10,6 +10,7 @@ import pytest
 
 from pymdownx_mahjong.mjlog import mjlog_to_json
 from pymdownx_mahjong.paifu import build_board, render_paifu, replay_game
+from pymdownx_mahjong.parser import parse_hand
 from pymdownx_mahjong.renderer import MahjongRenderer
 from pymdownx_mahjong.sprite import TileSprite
 from pymdownx_mahjong.tenhou import parse_paifu_link
@@ -300,6 +301,91 @@ def test_moment_links():
         None,
         None,
     ]
+
+
+def _sanma_link():
+    log = mjlog_to_json((Path(__file__).parent / "data" / "mjlog_sanma.xml").read_text(encoding="utf-8"))
+    return "https://tenhou.net/6/#json=" + json.dumps(log, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "link", [EXAMPLE_LINK, link_for(make_log([KAN_ROUND, DRAW_ROUND, RIICHI_ROUND])), _sanma_link()]
+)
+def test_expanded_steps_have_every_event(link):
+    # The page leaves out a draw's or discard's usual words; mahjong.js writes back the same.
+    data = paifu_json(render_paifu(f"paifu: {link}", MahjongRenderer()))
+    events = _node("input.data.rounds.map((round) => round.s.map((step) => step.e))", {"data": data})
+    assert events == [[step.event for step in rnd.steps] for rnd in replay_game(parse_paifu_link(link))]
+
+
+@pytest.mark.parametrize(
+    "link", [EXAMPLE_LINK, link_for(make_log([KAN_ROUND, DRAW_ROUND, RIICHI_ROUND])), _sanma_link()]
+)
+def test_hand_notation_reads_back_as_the_hand(link):
+    # The share menu's hand, at every step and seat, is the replay's hand written as a figure.
+    game = parse_paifu_link(link)
+    rounds = replay_game(game)
+    data = paifu_json(render_paifu(f"paifu: {link}", MahjongRenderer(), TileSprite()))
+    cases = [
+        [r, s, seat] for r, rnd in enumerate(rounds) for s in range(len(rnd.steps)) for seat in range(game.players)
+    ]
+    written = _node(
+        "input.cases.map(([r, s, seat]) => viewer.handNotation(input.data, r, s, seat))",
+        {
+            "data": data,
+            "cases": cases,
+        },
+    )
+    for (r, s, seat), text in zip(cases, written, strict=True):
+        view = rounds[r].steps[s].seats[seat]
+        lines = text.split("\n")
+        options = dict(line.split(": ", 1) for line in lines[1:])
+        hand, expected = parse_hand(lines[0]), parse_hand(" ".join([*view.closed, *view.melds]))
+        assert (hand.closed_tiles, hand.melds) == (expected.closed_tiles, expected.melds), (r, s, seat, text)
+        assert options.get("draw") == view.draw, (r, s, seat, text)
+        assert int(options.get("kita", 0)) == view.kita, (r, s, seat, text)
+
+
+def test_hand_notation_text():
+    data = paifu_json(render_paifu(f"paifu: {link_for(make_log([KAN_ROUND]))}", MahjongRenderer(), TileSprite()))
+    rnd = replay_game(parse_paifu_link(link_for(make_log([KAN_ROUND]))))[0]
+    # The step after each kind of meld is made, for the seat that made it.
+    cases = []
+    for kind in ("call", "kan"):
+        s, step = next((i, step) for i, step in enumerate(rnd.steps) if step.kind == kind)
+        cases.append([0, s, step.seat])
+    texts = _node(
+        "input.cases.map(([r, s, seat]) => viewer.handNotation(input.data, r, s, seat))",
+        {
+            "data": data,
+            "cases": cases,
+        },
+    )
+    for text in texts:
+        hand_line = text.split("\n")[0]
+        # Runs of a suit share its letter, and melds follow the closed tiles.
+        assert re.fullmatch(r"(\d+[mpsz])+( [(\[]\d+\+?\d*[mpsz][<^>]?[)\]])+", hand_line), text
+
+
+def test_picture_resolves_tile_colours():
+    # An exported picture can't read the page's CSS, so the tiles' var()s are written out:
+    # the page's value where it has one, else the fallback, else nothing.
+    markup = (
+        '<path style="fill:var(--mahjong-ink-red, #c00)"/>'
+        '<g style="display:var( --mahjong-default-light-only , inline )"/>'
+        '<path fill="var(--unset)"/>'
+    )
+    assert _node(
+        "viewer.resolveVars(input.markup, (name) => input.values[name])",
+        {"markup": markup, "values": {"--mahjong-ink-red": "#d33"}},
+    ) == ('<path style="fill:#d33"/><g style="display:inline"/><path fill=""/>')
+
+
+def test_picture_rounded_rect():
+    rect = "viewer.roundedRect(0, 0, 10, 4, input)"
+    # Square corners draw no arcs; a radius past half the shorter side is cut to it.
+    assert _node(rect, [0, 0, 0, 0]) == "M0 0H10V4H0V0Z"
+    assert _node(rect, [9, 0, 0, 0]) == "M2 0H10V4H0V2A2 2 0 0 1 2 0Z"
 
 
 def test_round_names():
