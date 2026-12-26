@@ -1,13 +1,13 @@
 import json
 import os
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from pymdownx_mahjong import nodocchi
-from pymdownx_mahjong.nodocchi import Game, fetch_history, parse_history
+from pymdownx_mahjong.nodocchi import Game, fetch_history, history_until, parse_history
 from pymdownx_mahjong.parser import ParseError
 from tests.helpers import fail, serve
 
@@ -241,3 +241,35 @@ class TestCache:
         cached.write_text(json.dumps({"list": []}), encoding="utf-8")
 
         assert fetch_history("nguyen")[0] == []
+
+
+class TestSnapshot:
+    UNTIL, TODAY = date(2026, 12, 15), date(2026, 12, 25)
+
+    def _cache(self, fetched):
+        """Cache the fixture history as fetched at a time."""
+        cached = nodocchi._cache_path("nguyen")
+        cached.parent.mkdir(parents=True)
+        cached.write_text(HISTORY, encoding="utf-8")
+        os.utime(cached, (fetched.timestamp(), fetched.timestamp()))
+
+    def test_history_from_before_the_day_ended_is_not_kept(self, monkeypatch):
+        # Later games that day may be missing from it.
+        self._cache(datetime(2026, 12, 15, 23, 59, tzinfo=UTC))
+        fail(monkeypatch)
+
+        assert len(history_until("nguyen", self.UNTIL, self.TODAY)[0]) == 67
+        assert not nodocchi.SNAPSHOT_DIR.exists()
+
+        # Once nodocchi is back, the whole day is fetched and kept.
+        serve(monkeypatch, HISTORY.encode())
+        assert len(history_until("nguyen", self.UNTIL, self.TODAY)[0]) == 67
+        assert nodocchi._snapshot_path("nguyen", self.UNTIL).is_file()
+
+    def test_older_history_from_after_the_day_is_kept(self, monkeypatch):
+        self._cache(datetime(2026, 12, 16, tzinfo=UTC))
+        fail(monkeypatch)
+
+        history_until("nguyen", self.UNTIL, self.TODAY)
+
+        assert nodocchi._snapshot_path("nguyen", self.UNTIL).is_file()

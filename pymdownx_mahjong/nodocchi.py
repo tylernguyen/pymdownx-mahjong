@@ -233,7 +233,8 @@ def fetch_history(name: str) -> tuple[list[Game], datetime]:
 def history_until(name: str, until: date, today: date) -> tuple[list[Game], datetime]:
     """A tenhou player's games up to the end of ``until`` (UTC), oldest first, and when they were
     fetched. Once that day is over (``until`` before ``today``) they can't change, so they're kept
-    in a snapshot (SNAPSHOT_DIR) and read from it ever after, without nodocchi.
+    in a snapshot (SNAPSHOT_DIR) and read from it ever after, without nodocchi. A cached history
+    fetched before the day was over may lack some of its games, so it's used but not kept.
 
     Raises:
         ParseError: If there's no history to be had, or the name has no games
@@ -246,7 +247,7 @@ def history_until(name: str, until: date, today: date) -> tuple[list[Game], date
             return games, datetime.fromtimestamp(path.stat().st_mtime, UTC)
     history, fetched = fetch_history(name)
     games = [game for game in history if game.start.date() <= until]
-    if path:
+    if path and fetched.date() > until:
         snapshot = {"name": name, "until": until.isoformat(), "list": [_snapshot_entry(game, name) for game in games]}
         write_cache(path, json.dumps(snapshot, ensure_ascii=False, indent=1))
     return games, fetched

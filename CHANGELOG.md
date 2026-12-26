@@ -30,6 +30,7 @@
 - fix: daiminkan and kakan dora are revealed after the discard, as on tenhou
 - fix: clearer error messages
 - fix: double ron keeps its ura dora when only the second winner is in riichi
+- fix: frozen tenhou charts no longer save a history fetched before their date ended
 
 ## [0.5.1] - 2026-12-24
 
