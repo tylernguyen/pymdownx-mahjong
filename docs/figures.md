@@ -148,7 +148,7 @@ To render a complete board state, `hand`, `draw`, `discards`, `seat`, `score`, a
 
 Other players' seat winds are automatically generated from any `seat`. Likewise, round wind marker placement is generated from `seat` and `round`.
 
-A full table counts the tiles left in the wall from the discards, melds, and kans. Each called tile needs a `c` marker in the discard pile, or the figure reports an error. Write a number to set the count yourself, or `remaining: disabled` to leave it out.
+A full table counts the tiles left in the wall from the discards, melds, and kans. Each called tile needs a `c` marker in the discard pile of the player its meld points to.
 
 ### Sanma
 

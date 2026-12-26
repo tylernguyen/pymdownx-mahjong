@@ -22,6 +22,7 @@ from .parser import (
     Hand,
     Issue,
     MahjongParser,
+    MeldSource,
     ParseError,
     Tile,
     face_down_tiles,
@@ -371,6 +372,35 @@ def _has_full_table(hand: Hand) -> bool:
     return all(seat in hand.opponents for seat in opponent_seats(hand.players))
 
 
+def _check_called_tiles(hand: Hand) -> None:
+    """Check that each open meld's called tile is a called discard of the player it points to, on
+    a full table. A meld without a source marker doesn't say which tile was called, so it's skipped.
+
+    Raises:
+        ParseError: If a meld's called tile isn't in that player's discards
+    """
+    seats = ("hand", *opponent_seats(hand.players))  # in turn order
+    players = [hand, *(hand.opponents[seat] for seat in seats[1:])]
+    called = [[tile.notation for tile in player.discards if tile.is_called] for player in players]
+    turns = {MeldSource.RIGHT: 1, MeldSource.LEFT: -1}  # from the caller to the discarder
+    if hand.players == PLAYERS:  # nobody sits across in sanma (validate_table reports it)
+        turns[MeldSource.ACROSS] = 2
+
+    for position, player in enumerate(players):
+        for meld in player.melds:
+            if meld.source not in turns:
+                continue
+            tile = next(tile.notation for tile in meld.tiles if tile.is_rotated)
+            source = (position + turns[meld.source]) % len(players)
+            if tile not in called[source]:
+                raise ParseError(
+                    f"Can't count tiles remaining: {seats[position]}'s meld calls {tile} from {seats[source]}, "
+                    f"but {seats[source]}'s discards have no c{tile} for it; "
+                    f"set 'remaining: disabled' to skip the count"
+                )
+            called[source].remove(tile)  # each discard is called once
+
+
 def _count_remaining(hand: Hand) -> int:
     """Count the tiles left in the wall from everything on the table.
 
@@ -390,6 +420,7 @@ def _count_remaining(hand: Hand) -> int:
             f"(found {open_melds} open melds and {called} called discards); "
             f"set 'remaining: disabled' to skip the count"
         )
+    _check_called_tiles(hand)
 
     drawn = 0
     for player in players:

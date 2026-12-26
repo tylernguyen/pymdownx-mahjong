@@ -625,6 +625,37 @@ class TestRemainingCount:
         with pytest.raises(ParseError, match=r"found 1 open melds and 0 called discards.*remaining: disabled"):
             _table("hand: (111z>)", "discards: 2z")
 
+    @pytest.mark.parametrize(
+        ("lines", "error"),
+        [
+            (("hand: (777z^)", "toimen.discards: c1m"), "hand's meld calls 7z from toimen"),  # wrong tile
+            (("hand: (777z^)", "kami.discards: c7z"), "toimen's discards have no c7z"),  # wrong player
+            (("hand: (055m<)", "kami.discards: c5m"), "kami's discards have no c0m"),  # red 5
+            (("kami.hand: (111+1z>)", "discards: c2z"), "kami's meld calls 1z from hand"),
+            # Two melds, one of them without its discard.
+            (("hand: (123m<) (123m<)", "kami.discards: c1m c9p"), "kami's discards have no c1m"),
+        ],
+    )
+    def test_called_discards_must_match_the_melds(self, lines, error):
+        with pytest.raises(ParseError, match=f"{error}.*remaining: disabled"):
+            _table(*lines)
+        assert _table("remaining: disabled", *lines).remaining is None
+
+    def test_meld_without_a_source_matches_any_called_discard(self):
+        assert _table("hand: (777z)", "discards: 9m", "kami.discards: c7z").remaining == 69
+
+    @pytest.mark.parametrize(("source", "seat"), [("<", "kami"), (">", "shimo")])
+    def test_sanma_calls_match(self, source, seat):
+        def table(discarder):
+            lines = {"kami": "kami.score: 35000", "shimo": "shimo.score: 35000"}
+            lines[discarder] = f"{discarder}.discards: c7z"
+            block = "\n".join(["players: 3", f"hand: (777z{source})", "discards: 9m", *lines.values()])
+            return parse_hand_block(block, MahjongParser())[0]
+
+        assert table(seat).remaining == 54
+        with pytest.raises(ParseError, match=f"{seat}'s discards have no c7z"):
+            table("shimo" if seat == "kami" else "kami")
+
     def test_rejects_more_tiles_than_the_wall_holds(self):
         with pytest.raises(ParseError, match=r"found 71 tiles drawn.*remaining: disabled"):
             _table(f"discards: {'X' * 71}z")

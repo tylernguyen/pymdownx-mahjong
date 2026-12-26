@@ -56,6 +56,8 @@ Markers can be combined: `rt5p` is a tsumogiri riichi, and `cr5p` is a riichi ti
 
 Every discard after the riichi tile is tsumogiri, so it's dimmed without needing `t`.
 
+A discard pile has one riichi tile. If it's called, the next discard can be marked `r` too, e.g. `rc6m rt4s`.
+
 Discards can be written on a single line, or split across indented lines for easier reference.
 
 ````markdown

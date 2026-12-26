@@ -273,13 +273,20 @@ class MahjongParser:
         """Parse discard pile notation, which allows r/t/c markers before a rank.
 
         After riichi a player can only discard the tile they draw, so every discard after
-        the riichi tile is tsumogiri, whether or not it's marked.
+        the riichi tile is tsumogiri, whether or not it's marked. If the riichi tile is called,
+        the next discard is turned sideways in its place, so it may be marked r too.
 
         Raises:
-            ParseError: If the notation is invalid
+            ParseError: If the notation is invalid, or a riichi tile follows one that wasn't called
         """
         errors: list[str] = []
         tiles = self._parse_tiles(notation, errors, discards=True)
+        sideways = [tile for tile in tiles if tile.is_rotated]
+        if not all(tile.is_called for tile in sideways[:-1]):
+            listed = ", ".join("Xz" if tile.is_back else tile.notation for tile in sideways)
+            errors.append(
+                f"More than one riichi tile: {listed} (a second 'r' is only for the discard after a called riichi tile)"
+            )
         raise_if_errors(errors)
         riichi = next((i for i, tile in enumerate(tiles) if tile.is_rotated), None)
         if riichi is not None:

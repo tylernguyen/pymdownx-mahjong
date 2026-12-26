@@ -21,6 +21,8 @@
 - feat: error box lists each problem with the line and value at fault
 - feat: text on a `table_color` table turns black or white to stay readable
 - feat!: `honba` option removed; write the honba in `round` (e.g. `S2-1`)
+- feat!: a second riichi tile in a discard pile is an error, unless the first was called
+- feat!: on a counted table, called discards must match their melds' tile and player
 - test: sanma kakan points to the correct player
 
 ### Fixed

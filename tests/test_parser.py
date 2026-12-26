@@ -299,7 +299,8 @@ class TestDiscards:
         assert not any(t.is_rotated or t.is_tsumogiri or t.is_called for t in tiles)
 
     def test_markers(self):
-        one, riichi, tsumogiri_riichi, called = MahjongParser().parse_discards("1r9m rt5p c7z")
+        one, riichi = MahjongParser().parse_discards("1r9m")
+        tsumogiri_riichi, called = MahjongParser().parse_discards("rt5p c7z")
         assert not one.is_rotated
         assert riichi.notation == "9m"
         assert riichi.is_rotated
@@ -321,6 +322,16 @@ class TestDiscards:
 
         assert not plain[0].is_tsumogiri
         assert tsumogiri[0].is_tsumogiri
+
+    @pytest.mark.parametrize("notation", ["r1m r2m", "r1m 3m r2m", "r1m rc2m"])
+    def test_second_riichi_rejected(self, notation):
+        with pytest.raises(ParseError, match="More than one riichi tile: 1m, 2m"):
+            MahjongParser().parse_discards(notation)
+
+    def test_discard_after_a_called_riichi_tile_may_be_sideways(self):
+        tiles = MahjongParser().parse_discards("5p rc6m rt4s 5z")
+
+        assert [t.is_rotated for t in tiles] == [False, True, True, False]
 
     def test_no_riichi_no_change(self):
         tiles = MahjongParser().parse_discards("1m t2m 3m")
