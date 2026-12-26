@@ -1079,6 +1079,15 @@ symbol[id^="mj-marker-"] {
     margin-left: auto;
 }
 
+/* Hold the closed tiles back from the previous player's melds, which fill the corner. The spacer
+   gives way first when a row (e.g. of kans) needs the room; its margin cancels the gap after it. */
+.mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita)::before {
+    content: "";
+    flex: 0 9999 calc(var(--mahjong-tile-width) * 2.75);
+    min-width: 0;
+    margin-right: calc(-1 * var(--mahjong-hand-section-gap, var(--mahjong-meld-gap) * 0.75));
+}
+
 .mahjong-table .mahjong-hand-melds,
 .mahjong-table .mahjong-hand-kita {
     margin-right: calc(var(--mahjong-tile-width) * 0.5);
@@ -2935,11 +2944,6 @@ a.mahjong-history-game {
     .mahjong-table {
         --mahjong-tile-depth: calc(var(--mahjong-tile-width) * 0.3);
         --mahjong-discard-offset: max(calc(var(--mahjong-tile-width) * 0.15), 3px);
-    }
-
-    /* Hold the closed tiles back from the previous player's melds, which fill the corner. */
-    .mahjong-table .mahjong-hand-row:has(.mahjong-hand-melds, .mahjong-hand-kita) > .mahjong-hand-left {
-        padding-left: calc(var(--mahjong-tile-width) * 2.75);
     }
 
     /* A riichi tile in the bottom player's first row runs a tile's overhang past the center,
