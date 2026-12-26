@@ -11,6 +11,7 @@
 - feat: `dark_theme`: `lacquer`, `midnight`, `obsidian`, `gunmetal`
 - feat: custom themes: every tile ink is a CSS variable, with CSS templates in the docs
 - feat: extension settings per block
+- feat: extension settings per page, set in front matter
 - feat: paifu share menu
 - docs: customization.md
 

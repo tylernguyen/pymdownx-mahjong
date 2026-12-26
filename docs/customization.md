@@ -4,7 +4,9 @@ icon: lucide/palette
 
 # Customization
 
-In addition to being the extension-wide (global) settings, the following keys can be declared per block:
+## Theme
+
+In addition to being the extension-wide (global) settings, the following keys can be declared per page or per block,
 
 | Key              | Type | Default     | Options                                                 | Description                                                          |
 |------------------|------|-------------|---------------------------------------------------------|----------------------------------------------------------------------|
@@ -17,7 +19,21 @@ In addition to being the extension-wide (global) settings, the following keys ca
 | tile_back_color  | str  | `#e7b246`   | CSS color                                               | color of tiles' backs, e.g. `#2e7d6b`                                |
 | table_color      | str  | transparent | CSS color                                               | color of tablecloth, e.g. `#2b7a78`                                  |
 
-## Figure
+### Per Page
+
+To style all the tiles on a page, including inline ones, set the keys under `mahjong` in its front matter:
+
+```yaml
+---
+mahjong:
+  tiles: vintage
+  light_theme: antique
+  dark_theme: lacquer
+  tile_back_color: "#2e7d6b" # hex colors need quotes
+---
+```
+
+### Per Block
 
 === "Render"
     ```mahjong
@@ -90,6 +106,13 @@ In addition to being the extension-wide (global) settings, the following keys ca
     title: Vintage Tiles, Turtle 1p, Inner Closed Kan, #1e3a8a
     ```
     ````
+
+> [!tip] Precedence
+> 1. Extension (global) settings, set in `zensical.toml`/`mkdocs.yml`.
+> 2. Per-page settings, set in front matter.
+> 3. Per-block settings, set within the `mahjong` block.
+>
+> In other words, block overrides page, which overrides extension. 
 
 ## Light Themes
 

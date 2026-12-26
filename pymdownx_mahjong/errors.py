@@ -35,12 +35,12 @@ _MAX_SHOWN: Final = 72  # characters of a long line shown around its bad value
 _TITLE_MAX: Final = 40  # longest message prefix shown in bold
 
 
-def render_error(error: ParseError, source: str) -> str:
-    """The error box for a block (its ``source``) that raised ``error``."""
+def render_error(error: ParseError, source: str, where: str = "mahjong block") -> str:
+    """The error box for a block (its ``source``) that raised ``error``; ``where`` names it in the title."""
     lines = source.split("\n")
     rows = "".join(_row(issue, lines) for issue in error.issues)
     count = len(error.issues)
-    title = f"{count} error{'s' if count != 1 else ''} in mahjong block"
+    title = f"{count} error{'s' if count != 1 else ''} in {where}"
     return (
         f'<div class="mahjong-error" role="alert"><div class="mahjong-error-title">{_ICON}'
         f"<span>{title}</span></div>{rows}</div>"
