@@ -444,7 +444,7 @@ def render_paifu(
 
     label = html.escape(title, quote=True) if title else "Paifu"
     parts = [
-        f'<figure class="{renderer.css_class} mahjong-paifu{renderer.theme_class}"{renderer.style_attr} '
+        f'<figure class="{renderer.css_class} mahjong-paifu{renderer.root_class}"{renderer.style_attr} '
         f'role="group" aria-label="{label}" tabindex="0">'
     ]
     if page_sprite is None:

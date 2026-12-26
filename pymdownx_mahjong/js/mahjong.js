@@ -1043,7 +1043,8 @@
         return css.replace(/(-?)(\d*\.?\d+)rem\b/g, "calc($1$2 * " + PICTURE_REM + "px)");
     }
 
-    /* The board's stylesheet, from whichever of the page's stylesheets styles the table. */
+    /* The board's stylesheet, from the page's stylesheets that style the figures: mahjong.css, and
+       any with a site's own theme. */
     function boardStyles() {
         var dropped = {};
         var css = [];
@@ -1055,7 +1056,7 @@
                 return; // another site's, which isn't the board's
             }
             var styled = Array.prototype.some.call(rules, function (rule) {
-                return rule.cssText.indexOf(".mahjong-table") >= 0;
+                return rule.cssText.indexOf(".mahjong-") >= 0;
             });
             if (styled) css.push(boardRules(rules, dropped));
         });

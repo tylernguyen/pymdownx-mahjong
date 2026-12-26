@@ -16,7 +16,7 @@ from tests.paifu_logs import EXAMPLE_LINK, paifu_json
 
 ASSETS = sorted({info.asset_name for info in TILE_DATABASE.values()} - {"Xz", "back"})
 INKS = {"navy": "#04002b", "green": "#001f03", "hatsu": "#001f03", "maroon": "#800000", "red": "#b80000"}
-INKS["brown"] = "#301604"
+INKS |= {"brown": "#301604", "numeral": "#04002b", "wind": "#04002b", "chun": "#800000"}
 CSS = (files("pymdownx_mahjong") / "css" / "mahjong.css").read_text(encoding="utf-8")
 
 

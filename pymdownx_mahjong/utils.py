@@ -31,7 +31,7 @@ from .parser import (
     parse_int,
     raise_if_errors,
 )
-from .renderer import CLOSED_KAN_STYLES, ONE_PIN, THEMES, TILES, is_css_color
+from .renderer import CLOSED_KAN_STYLES, DARK_THEMES, LIGHT_THEMES, ONE_PIN, THEMES, TILES, is_css_color
 
 # Keys another player on the board accepts after their seat prefix, e.g. shimo.hand.
 _PLAYER_KEYS: Final[tuple[str, ...]] = ("hand", "draw", "discards", "seat", "score", "name", "kita")
@@ -596,6 +596,8 @@ _OPTION_APPLIERS: Final[dict[str, Callable[[Hand, MahjongParser, str], None]]] =
 # A block's own look, overriding the extension's: option -> its values (None: a CSS color).
 STYLE_OPTIONS: Final[dict[str, tuple[str, ...] | None]] = {
     "theme": THEMES,
+    "light_theme": LIGHT_THEMES,
+    "dark_theme": DARK_THEMES,
     "tiles": TILES,
     "one_pin": ONE_PIN,
     "closed_kan_style": CLOSED_KAN_STYLES,

@@ -89,6 +89,8 @@ toggle.name = "Dark Mode Enabled. Click to Toggle Automatic Mode."
 
 [project.markdown_extensions.pymdownx_mahjong]
 theme = "auto"
+light_theme = "default"
+dark_theme = "default"
 closed_kan_style = "outer"
 tiles = "default"
 one_pin = "default"

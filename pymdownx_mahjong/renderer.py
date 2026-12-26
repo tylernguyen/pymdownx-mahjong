@@ -25,6 +25,10 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 THEMES: Final[tuple[str, ...]] = ("auto", "light", "dark")
+# The light and dark tiles' colours: the stylesheet's own light and dark theme, or another of its sets
+# (.mahjong-light-{name}, .mahjong-dark-{name}).
+LIGHT_THEMES: Final[tuple[str, ...]] = ("default", "antique", "moonstone", "limestone", "newsprint")
+DARK_THEMES: Final[tuple[str, ...]] = ("default", "lacquer", "midnight", "obsidian", "gunmetal")
 # The tile art: each set's assets folder. Every set is one drawing for both themes, its colours CSS
 # variables the stylesheet sets per theme.
 TILES: Final[tuple[str, ...]] = ("default", "vintage")
@@ -180,6 +184,8 @@ class MahjongRenderer:
 
     Configuration options:
         theme: 'light', 'dark', or 'auto'
+        light_theme: the light tiles' colors, one of LIGHT_THEMES (unused with theme 'dark')
+        dark_theme: the dark tiles' colors, one of DARK_THEMES (unused with theme 'light')
         closed_kan_style: 'outer' (default) or 'inner'
         tile_back_color: a CSS color for face-down tiles (default: the stylesheet's)
         table_color: a CSS color for the table's background (default: transparent)
@@ -193,14 +199,16 @@ class MahjongRenderer:
 
     @classmethod
     def from_config(cls, config: Mapping[str, Any], css_class: str = "mahjong-hand") -> MahjongRenderer:
-        """A renderer for an extension or superfences config: theme, tiles, one_pin,
-        closed_kan_style, tile_back_color and table_color, each optional.
+        """A renderer for an extension or superfences config: theme, light_theme, dark_theme, tiles,
+        one_pin, closed_kan_style, tile_back_color and table_color, each optional.
 
         Raises:
             ValueError: If an option is invalid
         """
         return cls(
             theme=config.get("theme", "auto"),
+            light_theme=config.get("light_theme") or "default",
+            dark_theme=config.get("dark_theme") or "default",
             tiles=config.get("tiles") or "default",
             one_pin=config.get("one_pin") or "default",
             closed_kan_style=config.get("closed_kan_style", "outer"),
@@ -218,9 +226,15 @@ class MahjongRenderer:
         table_color: str | None = None,
         tiles: str = "default",
         one_pin: str = "default",
+        light_theme: str = "default",
+        dark_theme: str = "default",
     ) -> None:
         if theme not in THEMES:
             raise ValueError(f"Invalid theme {theme!r} (expected one of: {', '.join(THEMES)})")
+        if light_theme not in LIGHT_THEMES:
+            raise ValueError(f"Invalid light_theme {light_theme!r} (expected one of: {', '.join(LIGHT_THEMES)})")
+        if dark_theme not in DARK_THEMES:
+            raise ValueError(f"Invalid dark_theme {dark_theme!r} (expected one of: {', '.join(DARK_THEMES)})")
         if tiles not in TILES:
             raise ValueError(f"Invalid tiles {tiles!r} (expected one of: {', '.join(TILES)})")
         if one_pin not in ONE_PIN:
@@ -240,6 +254,8 @@ class MahjongRenderer:
             "table_color": table_color or None,
             "tiles": tiles,
             "one_pin": one_pin,
+            "light_theme": light_theme,
+            "dark_theme": dark_theme,
         }
         self.theme = theme
         # The tile art's assets folder (its symbols' theme), and tiles drawn from another: asset -> folder.
@@ -250,6 +266,10 @@ class MahjongRenderer:
         # On each root element, for what's inherited rather than set per tile (e.g. face-down tiles),
         # and on each face-up tile.
         self.theme_class = f" mahjong-theme-{theme}" if theme in ("light", "dark") else ""
+        # On each root element only: its tiles take the light and dark themes' colors from there.
+        dark_class = "" if dark_theme == "default" or theme == "light" else f" mahjong-dark-{dark_theme}"
+        light_class = "" if light_theme == "default" or theme == "dark" else f" mahjong-light-{light_theme}"
+        self.root_class = self.theme_class + light_class + dark_class
         # Set on each rendered block, overriding the stylesheet's defaults.
         style_vars = [
             f"--mahjong-tile-back: {tile_back_color}" if tile_back_color else "",
@@ -261,7 +281,7 @@ class MahjongRenderer:
         self.table_class = "mahjong-table mahjong-table-filled" if table_color else "mahjong-table"
 
     def restyled(self, style: Mapping[str, str]) -> MahjongRenderer:
-        """This renderer with a block's own theme, tiles or one_pin (``style``), or itself without any.
+        """This renderer with a block's own look (``style``), or itself without any.
 
         Raises:
             ValueError: If a value is invalid
@@ -297,7 +317,7 @@ class MahjongRenderer:
         data_attr = f' data-notation="{html.escape(notation, quote=True)}"' if notation else ""
         # A figcaption names the figure; otherwise give it a generic accessible name.
         label_attr = "" if title else ' aria-label="Mahjong hand"'
-        parts.append(f'<figure class="{self.css_class}{self.theme_class}"{self.style_attr}{data_attr}{label_attr}>')
+        parts.append(f'<figure class="{self.css_class}{self.root_class}"{self.style_attr}{data_attr}{label_attr}>')
         parts.extend(self.render_board(hand, sprite))
 
         if title:
@@ -511,7 +531,7 @@ class MahjongRenderer:
         """Render a simple list of tiles, followed by any melds, as HTML."""
         page_sprite = sprite
         sprite = sprite or TileSprite()
-        parts = [f'<span class="{self.css_class}{self.theme_class}"{self.style_attr}>']
+        parts = [f'<span class="{self.css_class}{self.root_class}"{self.style_attr}>']
         parts.extend(self._render_closed_tiles(tiles, sprite, standing=False))
         parts.extend(self._render_meld(meld, sprite) for meld in melds)
         parts.append("</span>")

@@ -4,16 +4,18 @@ icon: lucide/palette
 
 # Customization
 
-In addition to being the extension-wide settings, the following keys can be declared per block,
+In addition to being the extension-wide (global) settings, the following keys can be declared per block:
 
-| Key              | Type | Default     | Options                    | Description                                                         |
-|------------------|------|-------------|----------------------------|---------------------------------------------------------------------|
-| theme            | str  | `auto`      | `auto` `light` `dark`      |                                                                     |
-| tiles            | str  | `default`   | `default` `vintage`        |                                                                     |
-| one_pin          | str  | `default`   | `default` `turtle` `tiger` |                                                                     |
-| closed_kan_style | str  | `outer`     | `outer` `inner`            | `outer`: back, front, front, back `inner`: front, back, back, front |
-| tile_back_color  | str  | `#e7b246`   | CSS color                  | color of tiles' backs, e.g. `#2e7d6b`                               |
-| table_color      | str  | transparent | CSS color                  | color of tablecloth, e.g. `#2b7a78`                                 |
+| Key              | Type | Default     | Options                                                 | Description                                                          |
+|------------------|------|-------------|---------------------------------------------------------|----------------------------------------------------------------------|
+| theme            | str  | `auto`      | `auto` `light` `dark`                                   |                                                                      |
+| light_theme      | str  | `default`   | `default` `antique` `moonstone` `limestone` `newsprint` | colors of light tiles; not used with `theme: dark`                   |
+| dark_theme       | str  | `default`   | `default` `lacquer` `midnight` `obsidian` `gunmetal`    | colors of dark tiles; not used with `theme: light`                   |
+| tiles            | str  | `default`   | `default` `vintage`                                     |                                                                      |
+| one_pin          | str  | `default`   | `default` `turtle` `tiger`                              |                                                                      |
+| closed_kan_style | str  | `outer`     | `outer` `inner`                                         | `outer`: back, front, front, back; `inner`: front, back, back, front |
+| tile_back_color  | str  | `#e7b246`   | CSS color                                               | color of tiles' backs, e.g. `#2e7d6b`                                |
+| table_color      | str  | transparent | CSS color                                               | color of tablecloth, e.g. `#2b7a78`                                  |
 
 ## Figure
 
@@ -57,7 +59,7 @@ In addition to being the extension-wide settings, the following keys can be decl
     ```mahjong
     406m406s4556p [1111p]
     draw: 0p
-    title: default
+    title: Default
     ```
 
     ```mahjong
@@ -89,7 +91,301 @@ In addition to being the extension-wide settings, the following keys can be decl
     ```
     ````
 
+## Light Themes
+
+=== "Default"
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: antique
+    title: Antique
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: moonstone
+    title: Moonstone
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: limestone
+    title: Limestone
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: newsprint
+    title: Newsprint
+    ```
+
+=== "Vintage"
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: antique
+    tiles: vintage
+    title: Antique
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: moonstone
+    tiles: vintage
+    title: Moonstone
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: limestone
+    tiles: vintage
+    title: Limestone
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: light
+    light_theme: newsprint
+    tiles: vintage
+    title: Newsprint
+    ```
+
+## Dark Themes
+
+=== "Default"
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: lacquer
+    title: Lacquer
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: midnight
+    title: Midnight
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: obsidian
+    title: Obsidian
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: gunmetal
+    title: Gunmetal
+    ```
+
+=== "Vintage"
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: lacquer
+    tiles: vintage
+    title: Lacquer
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: midnight
+    tiles: vintage
+    title: Midnight
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: obsidian
+    tiles: vintage
+    title: Obsidian
+    ```
+
+    ```mahjong
+    19p19s19m1234567Xz
+    theme: dark
+    dark_theme: gunmetal
+    tiles: vintage
+    title: Gunmetal
+    ```
+
+## Custom Themes
+
+Custom themes can be defined as a CSS stylesheet.
+
+=== "Light"
+    ```css title="stylesheets/mahjong-light.css"
+    :root:where(:not([data-md-color-scheme="slate"], [data-theme="dark"], .dark)),
+    [data-md-color-scheme="slate"] .mahjong-theme-light,
+    [data-theme="dark"] .mahjong-theme-light,
+    .dark .mahjong-theme-light {
+        /* Your colors */
+        --my-face: #e6eef3;
+        --my-side: #8fb0c9; /* between the face and the back */
+        --my-border: #8fb0c9;
+        --my-wall: #6c8ba3; /* edges of the dora wall's tiles */
+        --my-numeral: #10233c; /* manzu numbers, part of the 1s, most of the turtle and tiger 1p */
+        --my-pin: #1d4a86;
+        --my-bamboo: #1c5a4a;
+        --my-wind: #1d4a86;
+        --my-accent: #9a3b2e; /* 萬, and the second color in pinzu and souzu */
+        --my-red: #c4161c; /* red fives and the red dragon */
+        --my-green: #1c5a4a; /* the green dragon */
+        --my-shell: #e6eef3; /* lines on the turtle 1p's shell */
+
+        /* The tile's body */
+        --mahjong-tile-bg: var(--my-face);
+        --mahjong-tile-side: var(--my-side);
+        --mahjong-tile-border: var(--my-border);
+        --mahjong-wall-edge: var(--my-wall);
+
+        /* tiles: default */
+        --mahjong-default-000-fff: var(--my-numeral);
+        --mahjong-default-000037-fff: var(--my-pin);
+        --mahjong-default-rim: var(--my-pin);
+        --mahjong-default-004900-fff: var(--my-bamboo);
+        --mahjong-default-142896-fff: var(--my-wind);
+        --mahjong-default-19328c-fff: var(--my-wind);
+        --mahjong-default-b93c3c-f0a023: var(--my-accent);
+        --mahjong-default-d71e1e-b93c3c: var(--my-red);
+        --mahjong-default-chun: var(--my-red);
+        --mahjong-default-004900-006300: var(--my-green);
+        --mahjong-default-fff-000: var(--my-face);
+
+        /* tiles: vintage */
+        --mahjong-ink-numeral: var(--my-numeral);
+        --mahjong-ink-navy: var(--my-pin);
+        --mahjong-ink-green: var(--my-bamboo);
+        --mahjong-ink-wind: var(--my-wind);
+        --mahjong-ink-maroon: var(--my-accent);
+        --mahjong-ink-red: var(--my-red);
+        --mahjong-ink-chun: var(--my-red);
+        --mahjong-ink-hatsu: var(--my-green);
+        --mahjong-ink-brown: var(--my-numeral);
+
+        /* one_pin: turtle, tiger */
+        --mahjong-ink-rosette: var(--my-numeral);
+        --mahjong-ink-turtle: var(--my-accent);
+        --mahjong-ink-turtle-line: var(--my-shell);
+        --mahjong-ink-tiger-ring: var(--my-bamboo);
+        --mahjong-ink-tiger-line: var(--my-numeral);
+        --mahjong-ink-tiger-mouth: var(--my-red);
+
+        /* Dark tiles with light inks? Uncomment to use the art drawn for them:
+        --mahjong-default-light-only: none;
+        --mahjong-default-dark-only: inline; */
+    }
+
+    /* The back, set apart so tile_back_color still replaces it */
+    .mahjong-hand:where(.mahjong-theme-light),
+    .mahjong-hand:where(:not(.mahjong-theme-dark, [data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *)) {
+        --mahjong-tile-back: #23456e;
+    }
+    ```
+
+=== "Dark"
+    ```css title="stylesheets/mahjong-dark.css"
+    [data-md-color-scheme="slate"],
+    [data-theme="dark"],
+    .dark,
+    .mahjong-theme-dark {
+        /* Your colors */
+        --my-face: #1d2f4b;
+        --my-side: #3a5681; /* between the face and the back */
+        --my-border: #3a5681;
+        --my-wall: #121e31; /* edges of the dora wall's tiles */
+        --my-numeral: #f1eadb; /* manzu numbers, part of the 1s, most of the turtle and tiger 1p */
+        --my-pin: #a9c8ea;
+        --my-bamboo: #f1eadb;
+        --my-wind: #a9c8ea;
+        --my-accent: #e8b66a; /* 萬, and the second color in pinzu and souzu */
+        --my-red: #ff8272; /* red fives and the red dragon */
+        --my-green: #8fd3a4; /* the green dragon */
+
+        /* The tile's body */
+        --mahjong-tile-bg: var(--my-face);
+        --mahjong-tile-side: var(--my-side);
+        --mahjong-tile-border: var(--my-border);
+        --mahjong-wall-edge: var(--my-wall);
+
+        /* tiles: default */
+        --mahjong-default-000-fff: var(--my-numeral);
+        --mahjong-default-000037-fff: var(--my-pin);
+        --mahjong-default-rim: var(--my-pin);
+        --mahjong-default-004900-fff: var(--my-bamboo);
+        --mahjong-default-142896-fff: var(--my-wind);
+        --mahjong-default-19328c-fff: var(--my-wind);
+        --mahjong-default-b93c3c-f0a023: var(--my-accent);
+        --mahjong-default-d71e1e-b93c3c: var(--my-red);
+        --mahjong-default-chun: var(--my-red);
+        --mahjong-default-004900-006300: var(--my-green);
+        --mahjong-default-fff-000: var(--my-face);
+
+        /* tiles: vintage */
+        --mahjong-ink-numeral: var(--my-numeral);
+        --mahjong-ink-navy: var(--my-pin);
+        --mahjong-ink-green: var(--my-bamboo);
+        --mahjong-ink-wind: var(--my-wind);
+        --mahjong-ink-maroon: var(--my-accent);
+        --mahjong-ink-red: var(--my-red);
+        --mahjong-ink-chun: var(--my-red);
+        --mahjong-ink-hatsu: var(--my-green);
+        --mahjong-ink-brown: var(--my-numeral);
+
+        /* one_pin: turtle, tiger */
+        --mahjong-ink-rosette: var(--my-numeral);
+        --mahjong-ink-turtle: var(--my-accent);
+        --mahjong-ink-tiger-ring: var(--my-bamboo);
+        --mahjong-ink-tiger-line: var(--my-numeral);
+        --mahjong-ink-tiger-mouth: var(--my-red);
+
+        /* Light tiles with dark inks? Uncomment to use the art drawn for them:
+        --mahjong-default-light-only: inline;
+        --mahjong-default-dark-only: none; */
+    }
+
+    /* The back, set apart so tile_back_color still replaces it */
+    :where([data-md-color-scheme="slate"], [data-theme="dark"], .dark) .mahjong-hand:where(:not(.mahjong-theme-light)),
+    .mahjong-hand:where(.mahjong-theme-dark) {
+        --mahjong-tile-back: #e6dcc6;
+    }
+    ```
+
+Load yours after `mahjong.css`.
+
+=== ":simple-toml:{ .toml } `zensical.toml`"
+
+    ```toml
+    [project]
+    extra_css = [
+      "stylesheets/mahjong.css",
+      "stylesheets/mahjong-dark.css",
+      "stylesheets/mahjong-light.css",
+    ]
+    ```
+
+=== ":simple-yaml:{ .yaml } `mkdocs.yml`"
+
+    ```yaml
+    extra_css:
+      - stylesheets/mahjong.css
+      - stylesheets/mahjong-dark.css
+      - stylesheets/mahjong-light.css
+    ```
+
 ## Paifu
+
+The paifu accepts all of the options above. And `table_color` sets the background color.
 
 === "Render"
     ```mahjong

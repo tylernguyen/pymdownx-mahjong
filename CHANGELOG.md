@@ -7,6 +7,9 @@
 - feat: sanma support
 - feat: vintage tiles
 - feat: turtle and tiger 1p
+- feat: `light_theme`: `antique`, `moonstone`, `limestone`, `newsprint`
+- feat: `dark_theme`: `lacquer`, `midnight`, `obsidian`, `gunmetal`
+- feat: custom themes: every tile ink is a CSS variable, with CSS templates in the docs
 - feat: extension settings per block
 - feat: paifu share menu
 - docs: customization.md

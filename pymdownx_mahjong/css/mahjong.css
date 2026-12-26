@@ -105,8 +105,11 @@
     /* The adaptive art's inks (tiles: vintage, one_pin: turtle): one drawing for both themes, its
        light colours here (also each drawing's fallbacks) and its dark ones below. */
     --mahjong-ink-navy: #04002b;
+    --mahjong-ink-numeral: #04002b;
+    --mahjong-ink-wind: #04002b;
     --mahjong-ink-green: #001f03;
     --mahjong-ink-hatsu: #001f03;
+    --mahjong-ink-chun: #800000;
     --mahjong-ink-maroon: #800000;
     --mahjong-ink-red: #b80000;
     --mahjong-ink-brown: #301604;
@@ -116,8 +119,8 @@
     --mahjong-ink-tiger-ring: #0f1c13;
     --mahjong-ink-tiger-line: #0b1a4a;
     --mahjong-ink-tiger-mouth: #b3243a;
-    /* The default art's inks, one per light/dark pair (named for both), and which of the two
-       drawings shows on the tiles that keep both. */
+    /* The default art's inks, one per light/dark pair (named for both) but the pins' rims and the
+       7z, and which of the two drawings shows on the tiles that keep both. */
     --mahjong-default-000-fff: #000;
     --mahjong-default-000037-fff: #000037;
     --mahjong-default-004900-006300: #004900;
@@ -127,6 +130,8 @@
     --mahjong-default-b93c3c-f0a023: #b93c3c;
     --mahjong-default-d71e1e-b93c3c: #d71e1e;
     --mahjong-default-fff-000: #fff;
+    --mahjong-default-rim: #000;
+    --mahjong-default-chun: #b93c3c;
     --mahjong-default-light-only: inline;
     --mahjong-default-dark-only: none;
 }
@@ -140,8 +145,11 @@
     --mahjong-tile-side: #2d2d2d;
     --mahjong-wall-edge: #161616;
     --mahjong-ink-navy: #ffffff;
+    --mahjong-ink-numeral: #ffffff;
+    --mahjong-ink-wind: #ffffff;
     --mahjong-ink-green: #ffffff;
     --mahjong-ink-hatsu: #4caf50;
+    --mahjong-ink-chun: #f0a023;
     --mahjong-ink-maroon: #f0a023;
     --mahjong-ink-red: #e0544e;
     --mahjong-ink-brown: #ffffff;
@@ -162,8 +170,357 @@
     --mahjong-default-b93c3c-f0a023: #f0a023;
     --mahjong-default-d71e1e-b93c3c: #b93c3c;
     --mahjong-default-fff-000: #000;
+    --mahjong-default-rim: #fff;
+    --mahjong-default-chun: #b93c3c;
     --mahjong-default-light-only: none;
     --mahjong-default-dark-only: inline;
+}
+
+/* NOTE Dark themes (dark_theme: lacquer, ...): other colours for the dark tiles, on a figure whose
+   tiles are dark (never on a theme: light one). A theme: dark figure's tiles have the dark theme's
+   class themselves, so they're set again. The back is only set on the figure, as tile_back_color
+   is, so that one wins. */
+/* Gold ink on black, a red back. */
+[data-md-color-scheme="slate"] .mahjong-dark-lacquer,
+[data-theme="dark"] .mahjong-dark-lacquer,
+.dark .mahjong-dark-lacquer,
+.mahjong-theme-dark.mahjong-dark-lacquer,
+.mahjong-dark-lacquer .mahjong-theme-dark {
+    --mahjong-tile-bg: #100e0d;
+    --mahjong-tile-border: #6b5326;
+    --mahjong-tile-side: #3d2e1a;
+    --mahjong-wall-edge: #1f170d;
+    --mahjong-ink-navy: #e3bd6b;
+    --mahjong-ink-numeral: #e3bd6b;
+    --mahjong-ink-wind: #e3bd6b;
+    --mahjong-ink-green: #e3bd6b;
+    --mahjong-ink-hatsu: #6cbc84;
+    --mahjong-ink-chun: #ee6152;
+    --mahjong-ink-maroon: #e2705a;
+    --mahjong-ink-red: #ee6152;
+    --mahjong-ink-brown: #e3bd6b;
+    --mahjong-ink-rosette: #e3bd6b;
+    --mahjong-ink-turtle: #e2705a;
+    --mahjong-ink-tiger-ring: #e3bd6b;
+    --mahjong-ink-tiger-line: #e3bd6b;
+    --mahjong-ink-tiger-mouth: #ee6152;
+    --mahjong-default-000-fff: #e3bd6b;
+    --mahjong-default-000037-fff: #e3bd6b;
+    --mahjong-default-004900-006300: #6cbc84;
+    --mahjong-default-004900-fff: #e3bd6b;
+    --mahjong-default-142896-fff: #e3bd6b;
+    --mahjong-default-19328c-fff: #e3bd6b;
+    --mahjong-default-b93c3c-f0a023: #e2705a;
+    --mahjong-default-d71e1e-b93c3c: #ee6152;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #e3bd6b;
+    --mahjong-default-chun: #ee6152;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-lacquer,
+[data-theme="dark"] .mahjong-dark-lacquer,
+.dark .mahjong-dark-lacquer,
+.mahjong-theme-dark.mahjong-dark-lacquer {
+    --mahjong-tile-back: #a32a26;
+}
+
+/* Navy with a silver edge, a blue back. */
+[data-md-color-scheme="slate"] .mahjong-dark-midnight,
+[data-theme="dark"] .mahjong-dark-midnight,
+.dark .mahjong-dark-midnight,
+.mahjong-theme-dark.mahjong-dark-midnight,
+.mahjong-dark-midnight .mahjong-theme-dark {
+    --mahjong-tile-bg: #121a2e;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #8e99ab;
+    --mahjong-wall-edge: #5d677a;
+    --mahjong-ink-navy: #dfe6f0;
+    --mahjong-ink-numeral: #dfe6f0;
+    --mahjong-ink-wind: #dfe6f0;
+    --mahjong-ink-green: #dfe6f0;
+    --mahjong-ink-hatsu: #6fcb9d;
+    --mahjong-ink-chun: #f4766f;
+    --mahjong-ink-maroon: #8fb4ea;
+    --mahjong-ink-red: #f4766f;
+    --mahjong-ink-brown: #dfe6f0;
+    --mahjong-ink-rosette: #dfe6f0;
+    --mahjong-ink-turtle: #8fb4ea;
+    --mahjong-ink-tiger-ring: #dfe6f0;
+    --mahjong-ink-tiger-line: #dfe6f0;
+    --mahjong-ink-tiger-mouth: #f4766f;
+    --mahjong-default-000-fff: #dfe6f0;
+    --mahjong-default-000037-fff: #dfe6f0;
+    --mahjong-default-004900-006300: #6fcb9d;
+    --mahjong-default-004900-fff: #dfe6f0;
+    --mahjong-default-142896-fff: #dfe6f0;
+    --mahjong-default-19328c-fff: #dfe6f0;
+    --mahjong-default-b93c3c-f0a023: #8fb4ea;
+    --mahjong-default-d71e1e-b93c3c: #f4766f;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #dfe6f0;
+    --mahjong-default-chun: #f4766f;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-midnight,
+[data-theme="dark"] .mahjong-dark-midnight,
+.dark .mahjong-dark-midnight,
+.mahjong-theme-dark.mahjong-dark-midnight {
+    --mahjong-tile-back: #4565a3;
+}
+
+/* Black with violet inks and back. */
+[data-md-color-scheme="slate"] .mahjong-dark-obsidian,
+[data-theme="dark"] .mahjong-dark-obsidian,
+.dark .mahjong-dark-obsidian,
+.mahjong-theme-dark.mahjong-dark-obsidian,
+.mahjong-dark-obsidian .mahjong-theme-dark {
+    --mahjong-tile-bg: #0f0f14;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #4b4a60;
+    --mahjong-wall-edge: #25242f;
+    --mahjong-ink-navy: #b9b4e6;
+    --mahjong-ink-numeral: #eceaf4;
+    --mahjong-ink-wind: #eceaf4;
+    --mahjong-ink-green: #b9b4e6;
+    --mahjong-ink-hatsu: #74d3a5;
+    --mahjong-ink-chun: #ff6b78;
+    --mahjong-ink-maroon: #c9a7e8;
+    --mahjong-ink-red: #ff6b78;
+    --mahjong-ink-brown: #eceaf4;
+    --mahjong-ink-rosette: #eceaf4;
+    --mahjong-ink-turtle: #c9a7e8;
+    --mahjong-ink-tiger-ring: #b9b4e6;
+    --mahjong-ink-tiger-line: #eceaf4;
+    --mahjong-ink-tiger-mouth: #ff6b78;
+    --mahjong-default-000-fff: #eceaf4;
+    --mahjong-default-000037-fff: #b9b4e6;
+    --mahjong-default-004900-006300: #74d3a5;
+    --mahjong-default-004900-fff: #b9b4e6;
+    --mahjong-default-142896-fff: #eceaf4;
+    --mahjong-default-19328c-fff: #eceaf4;
+    --mahjong-default-b93c3c-f0a023: #c9a7e8;
+    --mahjong-default-d71e1e-b93c3c: #ff6b78;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #b9b4e6;
+    --mahjong-default-chun: #ff6b78;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-obsidian,
+[data-theme="dark"] .mahjong-dark-obsidian,
+.dark .mahjong-dark-obsidian,
+.mahjong-theme-dark.mahjong-dark-obsidian {
+    --mahjong-tile-back: #6d6a8c;
+}
+
+/* Dark steel with a bright edge and back. */
+[data-md-color-scheme="slate"] .mahjong-dark-gunmetal,
+[data-theme="dark"] .mahjong-dark-gunmetal,
+.dark .mahjong-dark-gunmetal,
+.mahjong-theme-dark.mahjong-dark-gunmetal,
+.mahjong-dark-gunmetal .mahjong-theme-dark {
+    --mahjong-tile-bg: #23272b;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #7d868e;
+    --mahjong-wall-edge: #4d545a;
+    --mahjong-ink-navy: #a9c3d6;
+    --mahjong-ink-numeral: #eef1f3;
+    --mahjong-ink-wind: #eef1f3;
+    --mahjong-ink-green: #a9c3d6;
+    --mahjong-ink-hatsu: #6cc98c;
+    --mahjong-ink-chun: #f5675d;
+    --mahjong-ink-maroon: #f0b350;
+    --mahjong-ink-red: #f5675d;
+    --mahjong-ink-brown: #eef1f3;
+    --mahjong-ink-rosette: #eef1f3;
+    --mahjong-ink-turtle: #f0b350;
+    --mahjong-ink-tiger-ring: #a9c3d6;
+    --mahjong-ink-tiger-line: #eef1f3;
+    --mahjong-ink-tiger-mouth: #f5675d;
+    --mahjong-default-000-fff: #eef1f3;
+    --mahjong-default-000037-fff: #a9c3d6;
+    --mahjong-default-004900-006300: #6cc98c;
+    --mahjong-default-004900-fff: #a9c3d6;
+    --mahjong-default-142896-fff: #eef1f3;
+    --mahjong-default-19328c-fff: #eef1f3;
+    --mahjong-default-b93c3c-f0a023: #f0b350;
+    --mahjong-default-d71e1e-b93c3c: #f5675d;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #a9c3d6;
+    --mahjong-default-chun: #f5675d;
+}
+
+[data-md-color-scheme="slate"] .mahjong-dark-gunmetal,
+[data-theme="dark"] .mahjong-dark-gunmetal,
+.dark .mahjong-dark-gunmetal,
+.mahjong-theme-dark.mahjong-dark-gunmetal {
+    --mahjong-tile-back: #9aa5ae;
+}
+
+/* NOTE Light themes (light_theme: antique, ...): the same for the light tiles, on a figure whose tiles
+   are light: one following a light page, or a theme: light one (never on a theme: dark one). The
+   selectors outweigh those of a site's own light theme (see the docs), which takes the default's place. */
+/* Aged ivory with a bamboo back. */
+.mahjong-light-antique:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-antique,
+.mahjong-light-antique .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #f1e5c8;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #c4ab7c;
+    --mahjong-wall-edge: #98835b;
+    --mahjong-ink-navy: #2b3a5c;
+    --mahjong-ink-numeral: #22190e;
+    --mahjong-ink-wind: #2b3a5c;
+    --mahjong-ink-green: #38521f;
+    --mahjong-ink-hatsu: #38521f;
+    --mahjong-ink-chun: #b81614;
+    --mahjong-ink-maroon: #873a16;
+    --mahjong-ink-red: #b81614;
+    --mahjong-ink-brown: #22190e;
+    --mahjong-ink-rosette: #22190e;
+    --mahjong-ink-turtle: #873a16;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #38521f;
+    --mahjong-ink-tiger-line: #22190e;
+    --mahjong-ink-tiger-mouth: #b81614;
+    --mahjong-default-000-fff: #22190e;
+    --mahjong-default-000037-fff: #2b3a5c;
+    --mahjong-default-004900-006300: #38521f;
+    --mahjong-default-004900-fff: #38521f;
+    --mahjong-default-142896-fff: #2b3a5c;
+    --mahjong-default-19328c-fff: #2b3a5c;
+    --mahjong-default-b93c3c-f0a023: #873a16;
+    --mahjong-default-d71e1e-b93c3c: #b81614;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #2b3a5c;
+    --mahjong-default-chun: #b81614;
+}
+
+.mahjong-light-antique:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-antique {
+    --mahjong-tile-back: #b98a42;
+}
+
+/* Cool pearl with a navy back. */
+.mahjong-light-moonstone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-moonstone,
+.mahjong-light-moonstone .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #eef1f7;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b3bdd0;
+    --mahjong-wall-edge: #8b96aa;
+    --mahjong-ink-navy: #2a3f86;
+    --mahjong-ink-numeral: #141a28;
+    --mahjong-ink-wind: #2a3f86;
+    --mahjong-ink-green: #1d5646;
+    --mahjong-ink-hatsu: #1d5646;
+    --mahjong-ink-chun: #c2141e;
+    --mahjong-ink-maroon: #85402c;
+    --mahjong-ink-red: #c2141e;
+    --mahjong-ink-brown: #141a28;
+    --mahjong-ink-rosette: #141a28;
+    --mahjong-ink-turtle: #85402c;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #1d5646;
+    --mahjong-ink-tiger-line: #141a28;
+    --mahjong-ink-tiger-mouth: #c2141e;
+    --mahjong-default-000-fff: #141a28;
+    --mahjong-default-000037-fff: #2a3f86;
+    --mahjong-default-004900-006300: #1d5646;
+    --mahjong-default-004900-fff: #1d5646;
+    --mahjong-default-142896-fff: #2a3f86;
+    --mahjong-default-19328c-fff: #2a3f86;
+    --mahjong-default-b93c3c-f0a023: #85402c;
+    --mahjong-default-d71e1e-b93c3c: #c2141e;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #2a3f86;
+    --mahjong-default-chun: #c2141e;
+}
+
+.mahjong-light-moonstone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-moonstone {
+    --mahjong-tile-back: #2f416e;
+}
+
+/* Greige with a forest-green back. */
+.mahjong-light-limestone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-limestone,
+.mahjong-light-limestone .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #e9e6dd;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b3ae9f;
+    --mahjong-wall-edge: #8c8778;
+    --mahjong-ink-navy: #28426b;
+    --mahjong-ink-numeral: #1b1a16;
+    --mahjong-ink-wind: #28426b;
+    --mahjong-ink-green: #25543a;
+    --mahjong-ink-hatsu: #25543a;
+    --mahjong-ink-chun: #bd161a;
+    --mahjong-ink-maroon: #80431f;
+    --mahjong-ink-red: #bd161a;
+    --mahjong-ink-brown: #1b1a16;
+    --mahjong-ink-rosette: #1b1a16;
+    --mahjong-ink-turtle: #80431f;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #25543a;
+    --mahjong-ink-tiger-line: #1b1a16;
+    --mahjong-ink-tiger-mouth: #bd161a;
+    --mahjong-default-000-fff: #1b1a16;
+    --mahjong-default-000037-fff: #28426b;
+    --mahjong-default-004900-006300: #25543a;
+    --mahjong-default-004900-fff: #25543a;
+    --mahjong-default-142896-fff: #28426b;
+    --mahjong-default-19328c-fff: #28426b;
+    --mahjong-default-b93c3c-f0a023: #80431f;
+    --mahjong-default-d71e1e-b93c3c: #bd161a;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #28426b;
+    --mahjong-default-chun: #bd161a;
+}
+
+.mahjong-light-limestone:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-limestone {
+    --mahjong-tile-back: #3f5f4a;
+}
+
+/* Grey paper with a charcoal back, black inks. */
+.mahjong-light-newsprint:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-newsprint,
+.mahjong-light-newsprint .mahjong-tile.mahjong-theme-light {
+    --mahjong-tile-bg: #e9e8e4;
+    --mahjong-tile-border: var(--mahjong-tile-side);
+    --mahjong-tile-side: #b8b6b0;
+    --mahjong-wall-edge: #8f8d87;
+    --mahjong-ink-navy: #181818;
+    --mahjong-ink-numeral: #181818;
+    --mahjong-ink-wind: #181818;
+    --mahjong-ink-green: #181818;
+    --mahjong-ink-hatsu: #2c5238;
+    --mahjong-ink-chun: #c0161a;
+    --mahjong-ink-maroon: #5e5a54;
+    --mahjong-ink-red: #c0161a;
+    --mahjong-ink-brown: #181818;
+    --mahjong-ink-rosette: #181818;
+    --mahjong-ink-turtle: #5e5a54;
+    --mahjong-ink-turtle-line: var(--mahjong-tile-bg);
+    --mahjong-ink-tiger-ring: #181818;
+    --mahjong-ink-tiger-line: #181818;
+    --mahjong-ink-tiger-mouth: #c0161a;
+    --mahjong-default-000-fff: #181818;
+    --mahjong-default-000037-fff: #181818;
+    --mahjong-default-004900-006300: #2c5238;
+    --mahjong-default-004900-fff: #181818;
+    --mahjong-default-142896-fff: #181818;
+    --mahjong-default-19328c-fff: #181818;
+    --mahjong-default-b93c3c-f0a023: #5e5a54;
+    --mahjong-default-d71e1e-b93c3c: #c0161a;
+    --mahjong-default-fff-000: var(--mahjong-tile-bg);
+    --mahjong-default-rim: #181818;
+    --mahjong-default-chun: #c0161a;
+}
+
+.mahjong-light-newsprint:not([data-md-color-scheme="slate"] *, [data-theme="dark"] *, .dark *),
+.mahjong-hand.mahjong-theme-light.mahjong-light-newsprint {
+    --mahjong-tile-back: #3a3a3a;
 }
 
 /* NOTE Main container — centered by default (hands without melds shrink to their

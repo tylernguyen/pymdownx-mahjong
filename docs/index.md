@@ -40,6 +40,8 @@ pip install pymdownx-mahjong
     theme = "auto"
     tiles = "default"
     one_pin = "default"
+    light_theme = "default"
+    dark_theme = "default"
     closed_kan_style = "outer"
     tile_back_color = "#e7b246"
     table_color = ""
@@ -63,6 +65,8 @@ pip install pymdownx-mahjong
           theme: auto
           tiles: default
           one_pin: default
+          light_theme: default
+          dark_theme: default
           closed_kan_style: outer
           tile_back_color: "#e7b246"
           table_color: ""
@@ -85,14 +89,16 @@ pip install pymdownx-mahjong
 
 ## Configuration
 
-| Key              | Type | Default     | Options                    | Description                                                         |
-|------------------|------|-------------|----------------------------|---------------------------------------------------------------------|
-| enable_inline    | bool | `true`      | `true` `false`             | render `:1m:` and `` `mj:` `` inline syntax                         |
-| theme            | str  | `auto`      | `auto` `light` `dark`      |                                                                     |
-| tiles            | str  | `default`   | `default` `vintage`        |                                                                     |
-| one_pin          | str  | `default`   | `default` `turtle` `tiger` |                                                                     |
-| closed_kan_style | str  | `outer`     | `outer` `inner`            | `outer`: back, front, front, back `inner`: front, back, back, front |
-| tile_back_color  | str  | `#e7b246`   | CSS color                  | color of tiles' backs, e.g. `#2e7d6b`                               |
-| table_color      | str  | transparent | CSS color                  | color of tablecloth, e.g. `#2b7a78`                                 |
+| Key              | Type | Default     | Options                                                 | Description                                                         |
+|------------------|------|-------------|---------------------------------------------------------|---------------------------------------------------------------------|
+| enable_inline    | bool | `true`      | `true` `false`                                          | render `:1m:` and `` `mj:` `` inline syntax                         |
+| theme            | str  | `auto`      | `auto` `light` `dark`                                   |                                                                     |
+| light_theme      | str  | `default`   | `default` `antique` `moonstone` `limestone` `newsprint` | colors of light tiles; not used with `theme: dark`                  |
+| dark_theme       | str  | `default`   | `default` `lacquer` `midnight` `obsidian` `gunmetal`    | colors of dark tiles; not used with `theme: light`                  |
+| tiles            | str  | `default`   | `default` `vintage`                                     |                                                                     |
+| one_pin          | str  | `default`   | `default` `turtle` `tiger`                              |                                                                     |
+| closed_kan_style | str  | `outer`     | `outer` `inner`                                         | `outer`: back, front, front, back `inner`: front, back, back, front |
+| tile_back_color  | str  | `#e7b246`   | CSS color                                               | color of tiles' backs, e.g. `#2e7d6b`                               |
+| table_color      | str  | transparent | CSS color                                               | color of tablecloth, e.g. `#2b7a78`                                 |
 
 Additionally, every `str` type option above can be declared per-block.

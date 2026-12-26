@@ -21,6 +21,14 @@ class MahjongExtension(markdown.Extension):
     def __init__(self, **kwargs: Any) -> None:
         self.config = {
             "theme": ["auto", "Color theme: 'light', 'dark', or 'auto'"],
+            "light_theme": [
+                "default",
+                "Light tiles' colors: 'default', 'antique', 'moonstone', 'limestone' or 'newsprint'",
+            ],
+            "dark_theme": [
+                "default",
+                "Dark tiles' colors: 'default', 'lacquer', 'midnight', 'obsidian' or 'gunmetal'",
+            ],
             "tiles": ["default", "Tile art: 'default' or 'vintage'"],
             "one_pin": ["default", "The 1p: 'default' (the tile art's own), 'turtle' or 'tiger'"],
             "enable_inline": ["true", "Enable inline tile syntax (:1m:)"],
