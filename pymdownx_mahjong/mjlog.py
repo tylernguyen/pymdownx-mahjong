@@ -333,6 +333,8 @@ class _Round:
         sc = _ints(attributes.get("sc"))
         if not self.result:
             self.result = ["和了"]
+        if not self.ura:
+            # Only a riichi win gives them, which needn't be a double ron's first.
             self.ura = [_code(tile, self.red) for tile in _ints(attributes.get("doraHaiUra"))]
         self.result += [[delta * 100 for delta in sc[1::2]], [who, from_who, pao, points, *yaku]]
 

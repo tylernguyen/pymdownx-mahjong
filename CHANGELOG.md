@@ -29,6 +29,7 @@
 - fix: refetch truncated tenhou logs, write caches atomically
 - fix: daiminkan and kakan dora are revealed after the discard, as on tenhou
 - fix: clearer error messages
+- fix: double ron keeps its ura dora when only the second winner is in riichi
 
 ## [0.5.1] - 2026-12-24
 

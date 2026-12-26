@@ -157,6 +157,20 @@ class TestConvert:
         # As in a JSON log, seat 1's delta counts their riichi stick coming back, not going down.
         assert entry[-1] == ["和了", [-2600, 3600, 0, 0], [1, 0, 1, "40符2飜2600点", "立直(1飜)", "赤ドラ(1飜)"]]
 
+    @pytest.mark.parametrize("riichi_first", [True, False])
+    def test_double_ron_keeps_the_ura(self, riichi_first):
+        # Seats 1 and 2 ron seat 0; only seat 1 is in riichi, so only their win gives the ura (2m).
+        riichi = (
+            '<AGARI who="1" fromWho="0" ten="30,2000,0" yaku="1,1,53,1" doraHaiUra="4" '
+            'sc="250,-20,250,20,250,0,250,0"/>'
+        )
+        dama = '<AGARI who="2" fromWho="0" ten="30,1000,0" yaku="8,1" sc="230,-10,270,0,250,10,250,0"/>'
+
+        entry = mjlog_to_json(_xml(*((riichi, dama) if riichi_first else (dama, riichi))))["log"][0]
+
+        assert entry[3] == [12]
+        assert [win[0] for win in entry[-1][2::2]] == ([1, 2] if riichi_first else [2, 1])
+
     def test_riichi_and_tsumogiri(self, data):
         discards = [action for entry in data["log"] for seat in range(4) for action in entry[6 + 3 * seat]]
 
