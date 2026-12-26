@@ -65,7 +65,7 @@ icon = "simple/forgejo"
 link = "https://tylernguyen.codes/tylernguyen/pymdownx-mahjong"
 
 [[project.extra.social]]
-icon = "simple/PyPI"
+icon = "simple/pypi"
 link = "https://pypi.org/project/pymdownx-mahjong/"
 
 [project.theme.icon]
