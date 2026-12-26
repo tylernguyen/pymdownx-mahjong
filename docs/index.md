@@ -54,7 +54,7 @@ pip install pymdownx-mahjong
     extra_css = ["stylesheets/mahjong.css"]
     extra_javascript = ["javascripts/mahjong.js"]
 
-    watch = ["pymdownx_mahjong"]
+    #watch = ["pymdownx_mahjong"]
     ```
 
 === ":simple-yaml:{ .yaml } `mkdocs.yml`"
@@ -83,8 +83,8 @@ pip install pymdownx-mahjong
     extra_javascript:
       - javascripts/mahjong.js
    
-    watch:
-      - pymdownx_mahjong
+    #watch:
+    #  - pymdownx_mahjong
     ```
 
 ## Configuration
@@ -101,4 +101,4 @@ pip install pymdownx-mahjong
 | tile_back_color  | str  | `#e7b246`   | CSS color                                               | color of tiles' backs, e.g. `#2e7d6b`                               |
 | table_color      | str  | transparent | CSS color                                               | color of tablecloth, e.g. `#2b7a78`                                 |
 
-Additionally, every `str` type option above can be declared per-block.
+Additionally, every `str` type option above can be declared per-page, and per-block.
